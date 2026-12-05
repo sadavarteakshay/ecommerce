@@ -65,15 +65,28 @@ Each service is an independent Maven project, so it can be built, tested and dep
 
 ## Running locally
 
-Prerequisites: JDK 21, Maven 3.9+, Git. Docker and MySQL are needed from later milestones.
+Prerequisites: JDK 21, Maven 3.9+, Git, and Docker (or a local MySQL 8).
+
+### Everything with Docker
 
 ```bash
-git clone https://github.com/sadavarteakshay/ecommerce.git
-cd ecommerce/<service-name>
-./mvnw spring-boot:run
+cp .env.example .env        # optional, defaults work for local use
+docker compose up --build
 ```
 
-Service-specific setup will be added here as each service lands.
+| Service | URL |
+|---|---|
+| product-service | http://localhost:8081/products |
+| user-service | http://localhost:8082/auth/login |
+| MySQL | localhost:3306 (user `root`) |
+
+### One service from source
+
+```bash
+cd product-service           # or user-service
+mvn spring-boot:run          # needs MySQL on localhost:3306, see DB_URL, DB_USERNAME, DB_PASSWORD
+mvn test                     # tests use an in-memory H2 database, no MySQL needed
+```
 
 ## Contributing
 
