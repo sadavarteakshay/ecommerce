@@ -15,5 +15,7 @@ public interface PaymentRepository extends JpaRepository<PaymentEntity, UUID> {
 
     List<PaymentEntity> findByStatusAndCreatedAtBefore(PaymentStatus status, java.time.LocalDateTime before);
 
+    List<PaymentEntity> findByCreatedAtAfter(java.time.LocalDateTime since);
+
     List<PaymentEntity> findByStatus(PaymentStatus status);
 }
