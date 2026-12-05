@@ -2,6 +2,7 @@ package com.ecommerce.product.controllers;
 
 import com.ecommerce.product.dtos.ProductRequestDto;
 import com.ecommerce.product.dtos.ProductResponseDto;
+import com.ecommerce.product.exceptions.ProductNotFoundException;
 import com.ecommerce.product.services.ProductService;
 import java.net.URI;
 import java.util.List;
@@ -36,7 +37,7 @@ public class ProductController {
     public ResponseEntity<ProductResponseDto> getProductById(@PathVariable Long id) {
         return productService.getProductById(id)
                 .map(p -> ResponseEntity.ok(ProductResponseDto.from(p)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ProductNotFoundException(id));
     }
 
     @PostMapping
@@ -50,7 +51,7 @@ public class ProductController {
                                                              @RequestBody ProductRequestDto request) {
         return productService.replaceProduct(id, request)
                 .map(p -> ResponseEntity.ok(ProductResponseDto.from(p)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ProductNotFoundException(id));
     }
 
     @PatchMapping("/{id}")
@@ -58,14 +59,15 @@ public class ProductController {
                                                             @RequestBody ProductRequestDto request) {
         return productService.updateProduct(id, request)
                 .map(p -> ResponseEntity.ok(ProductResponseDto.from(p)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ProductNotFoundException(id));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(@PathVariable Long id) {
-        return productService.deleteProduct(id)
-                ? ResponseEntity.noContent().build()
-                : ResponseEntity.notFound().build();
+        if (!productService.deleteProduct(id)) {
+            throw new ProductNotFoundException(id);
+        }
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/categories")
