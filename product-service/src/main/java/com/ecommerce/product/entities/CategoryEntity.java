@@ -18,6 +18,8 @@ public class CategoryEntity extends BaseEntity {
 
     @Column(nullable = false, unique = true)
     private String name;
+    // Not mapped as a collection on purpose: the owning side is ProductEntity.category and
+    // products are fetched through ProductRepository, which avoids loading huge lists.
 
     public CategoryEntity(String name) {
         this.name = name;
