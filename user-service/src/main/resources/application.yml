@@ -21,10 +21,13 @@ spring:
     open-in-view: false
 
 management:
+  metrics:
+    tags:
+      application: ${spring.application.name}
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
 
 auth:
   session-minutes: 60

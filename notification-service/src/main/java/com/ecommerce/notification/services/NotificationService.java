@@ -10,6 +10,7 @@ import com.ecommerce.notification.events.UserSignedUp;
 import com.ecommerce.notification.mail.EmailSender;
 import com.ecommerce.notification.repositories.NotificationLogRepository;
 import com.ecommerce.notification.repositories.UserContactRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -27,9 +28,11 @@ public class NotificationService {
     private final UserContactRepository contacts;
     private final NotificationLogRepository logs;
     private final EmailSender emailSender;
+    private final MeterRegistry meterRegistry;
 
     public NotificationService(UserContactRepository contacts, NotificationLogRepository logs,
-                               EmailSender emailSender) {
+                               EmailSender emailSender, MeterRegistry meterRegistry) {
+        this.meterRegistry = meterRegistry;
         this.contacts = contacts;
         this.logs = logs;
         this.emailSender = emailSender;
@@ -99,6 +102,7 @@ public class NotificationService {
         entry.setStatus(status);
         entry.setError(error);
         logs.save(entry);
+        meterRegistry.counter("ecommerce.notifications", "type", type.name(), "status", status.name()).increment();
     }
 
     private static String shortId(String id) {

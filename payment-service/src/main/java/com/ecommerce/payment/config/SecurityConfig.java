@@ -20,7 +20,7 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/prometheus").permitAll()
                         // Stripe cannot send a JWT; the request is authenticated by its signature instead
                         .requestMatchers("/webhooks/stripe").permitAll()
                         // the customer's browser is redirected here by Stripe, so it carries no token
