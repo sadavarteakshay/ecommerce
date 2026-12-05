@@ -28,6 +28,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return build(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
+    @ExceptionHandler(InvalidQueryException.class)
+    public ResponseEntity<ErrorResponseDto> handleInvalidQuery(InvalidQueryException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     @ExceptionHandler(RestClientException.class)
     public ResponseEntity<ErrorResponseDto> handleUpstream(RestClientException ex) {
         log.warn("Upstream call failed", ex);

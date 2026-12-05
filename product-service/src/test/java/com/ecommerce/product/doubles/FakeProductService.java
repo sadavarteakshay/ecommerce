@@ -7,6 +7,9 @@ import com.ecommerce.product.services.ProductService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
@@ -23,6 +26,14 @@ public class FakeProductService implements ProductService {
     @Override
     public List<Product> getAllProducts() {
         return new ArrayList<>(store.values());
+    }
+
+    @Override
+    public Page<Product> getProducts(Pageable pageable) {
+        List<Product> all = getAllProducts();
+        int from = (int) Math.min(pageable.getOffset(), all.size());
+        int to = Math.min(from + pageable.getPageSize(), all.size());
+        return new PageImpl<>(all.subList(from, to), pageable, all.size());
     }
 
     @Override

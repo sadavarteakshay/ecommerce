@@ -38,7 +38,8 @@ class ProductSecurityTest {
 
     @Test
     void readingProductsNeedsNoToken() throws Exception {
-        when(productService.getAllProducts()).thenReturn(List.of());
+        when(productService.getProducts(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(org.springframework.data.domain.Page.empty());
 
         mockMvc.perform(get("/products")).andExpect(status().isOk());
     }

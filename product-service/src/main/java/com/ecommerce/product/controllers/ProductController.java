@@ -1,11 +1,14 @@
 package com.ecommerce.product.controllers;
 
+import com.ecommerce.product.dtos.PageResponseDto;
 import com.ecommerce.product.dtos.ProductRequestDto;
 import com.ecommerce.product.dtos.ProductResponseDto;
 import com.ecommerce.product.exceptions.ProductNotFoundException;
+import com.ecommerce.product.services.PageRequests;
 import com.ecommerce.product.services.ProductService;
 import java.net.URI;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -27,10 +31,14 @@ public class ProductController {
         this.productService = productService;
     }
 
+    /** GET /products?page=0&size=20&sort=price,desc */
     @GetMapping
-    public ResponseEntity<List<ProductResponseDto>> getAllProducts() {
-        return ResponseEntity.ok(
-                productService.getAllProducts().stream().map(ProductResponseDto::from).toList());
+    public ResponseEntity<PageResponseDto<ProductResponseDto>> getProducts(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String sort) {
+        Pageable pageable = PageRequests.of(page, size, sort);
+        return ResponseEntity.ok(PageResponseDto.from(productService.getProducts(pageable), ProductResponseDto::from));
     }
 
     @GetMapping("/{id}")

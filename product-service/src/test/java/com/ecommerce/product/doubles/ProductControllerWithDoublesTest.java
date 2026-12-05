@@ -43,7 +43,7 @@ class ProductControllerWithDoublesTest {
         mvc.perform(get("/products/anything"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value("42"));
-        mvc.perform(get("/products")).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/products")).andExpect(jsonPath("$.content.length()").value(1));
     }
 
     private MockMvc standalone(com.ecommerce.product.services.ProductService service) {
