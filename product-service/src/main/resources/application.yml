@@ -30,10 +30,13 @@ search:
     enabled: ${SEARCH_ELASTICSEARCH_ENABLED:false}
 
 management:
+  metrics:
+    tags:
+      application: ${spring.application.name}
   health:
     elasticsearch:
       enabled: false
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
