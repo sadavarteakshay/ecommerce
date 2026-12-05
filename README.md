@@ -58,7 +58,8 @@ ecommerce/
 ├── product-service/        # one folder per Spring Boot service
 ├── user-service/
 ├── ...
-├── docker-compose.yml      # local stack (added in M5)
+├── docker-compose.yml      # local stack
+├── deploy/aws/             # AWS scripts and guide (not run yet, needs an account)
 ├── k8s/                    # Kubernetes manifests (added in M12)
 └── .github/                # templates and workflows
 ```
