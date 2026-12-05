@@ -133,3 +133,9 @@ Logs are one JSON object per line with a `requestId`. Send an `X-Request-Id` hea
 returned in the response and passed to the other services, so `docker compose logs | grep <id>` follows a request.
 Use `SPRING_PROFILES_ACTIVE=local` for readable lines in an IDE. Every service exposes `/actuator/prometheus`
 (open without a token, so keep it on the internal network); Prometheus scrapes them and Grafana shows a starter dashboard.
+
+### Smoke test
+
+With the stack up, `./scripts/smoke-test.sh` (needs `curl` and `jq`) signs a customer up, logs in, creates a product with a
+service token, fills a cart, places an order and checks that the welcome email reached Mailpit. The same script runs on a
+GitHub runner from Actions > "Full-stack smoke test" > Run workflow.

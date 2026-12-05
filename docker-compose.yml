@@ -72,6 +72,7 @@ services:
 
   user-service:
     build: ./user-service
+    restart: on-failure
     ports:
       - "8082:8082"
     environment:
@@ -90,6 +91,7 @@ services:
 
   product-service:
     build: ./product-service
+    restart: on-failure
     ports:
       - "8081:8081"
     environment:
@@ -107,10 +109,11 @@ services:
       elasticsearch:
         condition: service_healthy
       user-service:
-        condition: service_started
+        condition: service_healthy
 
   order-service:
     build: ./order-service
+    restart: on-failure
     ports:
       - "8083:8083"
     environment:
@@ -129,10 +132,15 @@ services:
       mysql:
         condition: service_healthy
       user-service:
-        condition: service_started
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
 
   payment-service:
     build: ./payment-service
+    restart: on-failure
     ports:
       - "8084:8084"
     environment:
@@ -157,10 +165,11 @@ services:
       mysql:
         condition: service_healthy
       user-service:
-        condition: service_started
+        condition: service_healthy
 
   notification-service:
     build: ./notification-service
+    restart: on-failure
     ports:
       - "8085:8085"
     environment:

@@ -1,0 +1,29 @@
+name: Full-stack smoke test
+
+# Builds every image, starts the whole compose stack on the GitHub runner and walks a customer through it.
+# Run it by hand (Actions tab > Run workflow) after big changes; it is slow and heavy, so it is not on every PR.
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start the stack
+        run: docker compose up --build -d
+
+      - name: Smoke test
+        run: ./scripts/smoke-test.sh
+
+      - name: Show container status and logs when something failed
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail=80
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
