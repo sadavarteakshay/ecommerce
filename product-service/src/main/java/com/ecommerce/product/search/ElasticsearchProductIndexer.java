@@ -71,7 +71,7 @@ public class ElasticsearchProductIndexer implements ProductIndexer {
     }
 
     static ProductDocument toDocument(Product product) {
-        return new ProductDocument(product.getId(), product.getTitle(), product.getDescription(),
+        return new ProductDocument(product.getId(), product.getId(), product.getTitle(), product.getDescription(),
                 product.getCategory() == null ? null : product.getCategory().getName(),
                 product.getPrice(), product.getImage());
     }
