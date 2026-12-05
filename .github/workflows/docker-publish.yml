@@ -9,6 +9,7 @@ on:
       - "order-service/**"
       - "payment-service/**"
       - "notification-service/**"
+      - "api-gateway/**"
       - ".github/workflows/docker-publish.yml"
   workflow_dispatch:
 
@@ -23,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [product-service, user-service, order-service, payment-service, notification-service]
+        service: [product-service, user-service, order-service, payment-service, notification-service, api-gateway]
     steps:
       - uses: actions/checkout@v4
 

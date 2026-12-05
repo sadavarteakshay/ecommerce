@@ -12,3 +12,4 @@ scrape_configs:
           - order-service:8083
           - payment-service:8084
           - notification-service:8085
+          - api-gateway:8080
