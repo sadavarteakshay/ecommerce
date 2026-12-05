@@ -1,5 +1,6 @@
 package com.ecommerce.order.clients;
 
+import com.ecommerce.order.logging.RequestIdPropagation;
 import com.ecommerce.order.auth.ServiceTokenProvider;
 import com.ecommerce.order.exceptions.UpstreamException;
 import java.math.BigDecimal;
@@ -19,7 +20,8 @@ public class PaymentServiceClient implements PaymentClient {
     private final ServiceTokenProvider tokens;
 
     public PaymentServiceClient(@Value("${clients.payment-service-url}") String baseUrl, ServiceTokenProvider tokens) {
-        this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+        this.restClient = RestClient.builder().baseUrl(baseUrl)
+                .requestInterceptor(new RequestIdPropagation()).build();
         this.tokens = tokens;
     }
 
