@@ -15,7 +15,7 @@ milestone at a time.
 | `product-service` | Product catalog, categories, search | Done |
 | `user-service` | Signup, login, JWT and OAuth 2 tokens | Done |
 | `order-service` | Cart and order placement | Done |
-| `payment-service` | Stripe payment links, webhooks, reconciliation | Payments and webhooks done; reconciliation planned (M9) |
+| `payment-service` | Stripe payment links, webhooks, reconciliation | Payments, webhooks, callback and nightly reconciliation |
 | `notification-service` | Emails triggered by Kafka events | Done |
 | `api-gateway` | Single entry point that routes to every service | Planned (M12) |
 
@@ -118,3 +118,9 @@ request. Branch naming and commit conventions are described in `CONTRIBUTING.md`
 3. `POST /cart/items` then `POST /orders` on order-service (8083): the response has a `paymentUrl`.
 4. Pay with Stripe's test card `4242 4242 4242 4242`. Forward webhooks with
    `stripe listen --forward-to localhost:8084/webhooks/stripe`; the order becomes `PAID`.
+
+### Payment reconciliation
+
+Every night at 02:00 (`RECONCILIATION_CRON`) payment-service compares the last 48 hours of payments with Stripe.
+A payment still `PENDING` that Stripe already settled is fixed; anything else that disagrees is only reported.
+Admins read the reports with `GET /reconciliation/reports` or run one now with `POST /reconciliation/run` (port 8084).
