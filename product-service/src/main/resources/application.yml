@@ -8,6 +8,12 @@ spring:
     url: ${DB_URL:jdbc:mysql://localhost:3306/product_db?createDatabaseIfNotExist=true}
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:root}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Public keys of user-service; fetched lazily so this service can start first.
+          jwk-set-uri: ${JWKS_URI:http://localhost:8082/oauth2/jwks}
   jpa:
     hibernate:
       ddl-auto: validate
