@@ -90,6 +90,8 @@ docker compose up --build
 | Elasticsearch | http://localhost:9200 |
 | Kafka | localhost:29092 (topics: `user.signed-up`, `order.placed`, `payment.succeeded`) |
 | notification-service | http://localhost:8085/actuator/health |
+| Prometheus | http://localhost:9090 |
+| Grafana (dashboard "Ecommerce overview") | http://localhost:3001 (admin / admin) |
 | Mailpit (caught emails) | http://localhost:8025 |
 
 ### Images
@@ -124,3 +126,10 @@ request. Branch naming and commit conventions are described in `CONTRIBUTING.md`
 Every night at 02:00 (`RECONCILIATION_CRON`) payment-service compares the last 48 hours of payments with Stripe.
 A payment still `PENDING` that Stripe already settled is fixed; anything else that disagrees is only reported.
 Admins read the reports with `GET /reconciliation/reports` or run one now with `POST /reconciliation/run` (port 8084).
+
+### Logs and metrics
+
+Logs are one JSON object per line with a `requestId`. Send an `X-Request-Id` header to pick your own id; it is
+returned in the response and passed to the other services, so `docker compose logs | grep <id>` follows a request.
+Use `SPRING_PROFILES_ACTIVE=local` for readable lines in an IDE. Every service exposes `/actuator/prometheus`
+(open without a token, so keep it on the internal network); Prometheus scrapes them and Grafana shows a starter dashboard.
