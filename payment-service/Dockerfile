@@ -16,5 +16,9 @@ RUN apt-get update \
 USER app
 WORKDIR /app
 COPY --from=build /build/target/payment-service-*.jar app.jar
-EXPOSE 8083
+EXPOSE 8084
+# Size the heap from the container's memory limit and exit (so it restarts) instead of limping on after OOM
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=10 \
+  CMD curl -fs http://localhost:8084/actuator/health || exit 1
 ENTRYPOINT ["java", "-jar", "app.jar"]
