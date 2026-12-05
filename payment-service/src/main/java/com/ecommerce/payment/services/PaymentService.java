@@ -3,11 +3,13 @@ package com.ecommerce.payment.services;
 import com.ecommerce.payment.dtos.CreatePaymentRequestDto;
 import com.ecommerce.payment.dtos.PaymentResponseDto;
 import com.ecommerce.payment.entities.PaymentEntity;
+import com.ecommerce.payment.entities.PaymentStatus;
 import com.ecommerce.payment.exceptions.PaymentNotFoundException;
 import com.ecommerce.payment.gateway.CheckoutSession;
 import com.ecommerce.payment.gateway.PaymentGateway;
 import com.ecommerce.payment.repositories.PaymentRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PaymentService {
@@ -48,6 +50,21 @@ public class PaymentService {
     public PaymentResponseDto getByOrderId(String orderId) {
         return paymentRepository.findByOrderId(orderId).map(PaymentService::toDto)
                 .orElseThrow(() -> new PaymentNotFoundException(orderId));
+    }
+
+    /**
+     * Moves a PENDING payment to its final status. Stripe retries webhooks, so a payment that is
+     * already final is left alone and false is returned.
+     */
+    @Transactional
+    public boolean updateStatus(String providerReference, PaymentStatus newStatus) {
+        PaymentEntity payment = paymentRepository.findByProviderReference(providerReference).orElse(null);
+        if (payment == null || payment.getStatus() != PaymentStatus.PENDING) {
+            return false;
+        }
+        payment.setStatus(newStatus);
+        paymentRepository.save(payment);
+        return true;
     }
 
     static PaymentResponseDto toDto(PaymentEntity p) {

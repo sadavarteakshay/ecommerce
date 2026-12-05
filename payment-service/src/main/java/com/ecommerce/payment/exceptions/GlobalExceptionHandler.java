@@ -29,6 +29,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return build(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
+    @ExceptionHandler(InvalidWebhookException.class)
+    public ResponseEntity<ErrorResponseDto> handleWebhook(InvalidWebhookException ex) {
+        log.warn("Rejected webhook: {}", ex.getMessage());
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     @ExceptionHandler(GatewayException.class)
     public ResponseEntity<ErrorResponseDto> handleGateway(GatewayException ex) {
         log.warn("Payment provider problem: {}", ex.getMessage());
