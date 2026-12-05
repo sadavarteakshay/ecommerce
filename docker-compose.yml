@@ -14,6 +14,22 @@ services:
       timeout: 5s
       retries: 20
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.4
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
   user-service:
     build: ./user-service
     ports:
@@ -39,11 +55,17 @@ services:
       DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       # product-service fetches the signing keys from user-service when it first sees a token
       JWKS_URI: http://user-service:8082/oauth2/jwks
+      # set to false to run without Elasticsearch; search then falls back to MySQL
+      SEARCH_ELASTICSEARCH_ENABLED: ${SEARCH_ELASTICSEARCH_ENABLED:-true}
+      ELASTICSEARCH_URI: http://elasticsearch:9200
     depends_on:
       mysql:
+        condition: service_healthy
+      elasticsearch:
         condition: service_healthy
       user-service:
         condition: service_started
 
 volumes:
   mysql-data:
+  es-data:
