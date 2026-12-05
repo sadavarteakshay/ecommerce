@@ -3,6 +3,7 @@ package com.ecommerce.product.controllers;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -12,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.ecommerce.product.config.SecurityConfig;
 import com.ecommerce.product.dtos.ProductRequestDto;
 import com.ecommerce.product.models.Category;
 import com.ecommerce.product.models.Product;
@@ -24,10 +26,15 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(ProductController.class)
+@Import(SecurityConfig.class)
 class ProductControllerTest {
 
     @Autowired
@@ -35,6 +42,13 @@ class ProductControllerTest {
 
     @MockBean
     private ProductService productService;
+
+    @MockBean
+    private JwtDecoder jwtDecoder;
+
+    private static RequestPostProcessor admin() {
+        return jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
+    }
 
     private Product sample(String id) {
         return new Product(id, "Backpack", "A bag", 109.95, "img.png", new Category(null, "bags"));
@@ -74,7 +88,7 @@ class ProductControllerTest {
     void createProductReturns201WithLocation() throws Exception {
         when(productService.createProduct(any())).thenReturn(sample("21"));
 
-        mockMvc.perform(post("/products")
+        mockMvc.perform(post("/products").with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Backpack\",\"price\":109.95,\"category\":\"bags\"}"))
                 .andExpect(status().isCreated())
@@ -85,19 +99,19 @@ class ProductControllerTest {
     void deleteProductReturns204() throws Exception {
         when(productService.deleteProduct(eq("1"))).thenReturn(true);
 
-        mockMvc.perform(delete("/products/1")).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/products/1").with(admin())).andExpect(status().isNoContent());
     }
 
     @Test
     void deleteUnknownProductReturns404() throws Exception {
         when(productService.deleteProduct(eq("99"))).thenReturn(false);
 
-        mockMvc.perform(delete("/products/99")).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/products/99").with(admin())).andExpect(status().isNotFound());
     }
 
     @Test
     void malformedBodyReturns400() throws Exception {
-        mockMvc.perform(post("/products").contentType(MediaType.APPLICATION_JSON).content("{not json"))
+        mockMvc.perform(post("/products").with(admin()).contentType(MediaType.APPLICATION_JSON).content("{not json"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("Bad Request"));
     }
@@ -122,7 +136,7 @@ class ProductControllerTest {
     void putReplacesProductAndReturns200() throws Exception {
         when(productService.replaceProduct(eq("1"), any())).thenReturn(Optional.of(sample("1")));
 
-        mockMvc.perform(put("/products/1")
+        mockMvc.perform(put("/products/1").with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Backpack\",\"price\":109.95,\"category\":\"bags\"}"))
                 .andExpect(status().isOk())
@@ -133,7 +147,7 @@ class ProductControllerTest {
     void putUnknownProductReturns404() throws Exception {
         when(productService.replaceProduct(eq("99"), any())).thenReturn(Optional.empty());
 
-        mockMvc.perform(put("/products/99").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mockMvc.perform(put("/products/99").with(admin()).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isNotFound());
     }
 
@@ -141,7 +155,7 @@ class ProductControllerTest {
     void patchPassesOnlyGivenFieldsToService() throws Exception {
         when(productService.updateProduct(eq("1"), any())).thenReturn(Optional.of(sample("1")));
 
-        mockMvc.perform(patch("/products/1")
+        mockMvc.perform(patch("/products/1").with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"price\":5.5}"))
                 .andExpect(status().isOk());
@@ -156,7 +170,7 @@ class ProductControllerTest {
     void patchUnknownProductReturns404() throws Exception {
         when(productService.updateProduct(eq("99"), any())).thenReturn(Optional.empty());
 
-        mockMvc.perform(patch("/products/99").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mockMvc.perform(patch("/products/99").with(admin()).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isNotFound());
     }
 
@@ -164,7 +178,7 @@ class ProductControllerTest {
     void createBodyIsPassedToService() throws Exception {
         when(productService.createProduct(any())).thenReturn(sample("7"));
 
-        mockMvc.perform(post("/products")
+        mockMvc.perform(post("/products").with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Cap\",\"price\":3,\"category\":\"hats\"}"))
                 .andExpect(status().isCreated());
@@ -176,12 +190,12 @@ class ProductControllerTest {
 
     @Test
     void wrongContentTypeReturns415() throws Exception {
-        mockMvc.perform(post("/products").contentType(MediaType.TEXT_PLAIN).content("x"))
+        mockMvc.perform(post("/products").with(admin()).contentType(MediaType.TEXT_PLAIN).content("x"))
                 .andExpect(status().isUnsupportedMediaType());
     }
 
     @Test
     void unsupportedMethodReturns405() throws Exception {
-        mockMvc.perform(delete("/products")).andExpect(status().isMethodNotAllowed());
+        mockMvc.perform(delete("/products").with(admin())).andExpect(status().isMethodNotAllowed());
     }
 }
