@@ -12,6 +12,7 @@ import com.ecommerce.product.entities.ProductEntity;
 import com.ecommerce.product.models.Product;
 import com.ecommerce.product.repositories.CategoryRepository;
 import com.ecommerce.product.repositories.ProductRepository;
+import com.ecommerce.product.search.ProductIndexer;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,6 +31,9 @@ class SelfProductServiceMockTest {
 
     @Mock
     private CategoryRepository categoryRepository;
+
+    @Mock
+    private ProductIndexer indexer;
 
     @InjectMocks
     private SelfProductService service;
@@ -114,5 +118,44 @@ class SelfProductServiceMockTest {
 
         assertThat(service.deleteProduct(id.toString())).isFalse();
         verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void createTellsTheIndexer() {
+        when(categoryRepository.findByName("hats")).thenReturn(Optional.empty());
+        when(categoryRepository.save(any(CategoryEntity.class))).thenAnswer(inv -> {
+            CategoryEntity c = inv.getArgument(0);
+            c.setId(UUID.randomUUID());
+            return c;
+        });
+        when(productRepository.save(any(ProductEntity.class))).thenAnswer(inv -> {
+            ProductEntity saved = inv.getArgument(0);
+            saved.setId(UUID.randomUUID());
+            return saved;
+        });
+
+        Product created = service.createProduct(new ProductRequestDto("Cap", null, 5.0, null, "hats"));
+
+        verify(indexer).index(created);
+    }
+
+    @Test
+    void deleteRemovesFromTheIndex() {
+        UUID id = UUID.randomUUID();
+        when(productRepository.findById(id)).thenReturn(Optional.of(entity(id, "Backpack")));
+
+        service.deleteProduct(id.toString());
+
+        verify(indexer).remove(id.toString());
+    }
+
+    @Test
+    void failedDeleteDoesNotTouchTheIndex() {
+        UUID id = UUID.randomUUID();
+        when(productRepository.findById(id)).thenReturn(Optional.empty());
+
+        service.deleteProduct(id.toString());
+
+        verify(indexer, never()).remove(any());
     }
 }

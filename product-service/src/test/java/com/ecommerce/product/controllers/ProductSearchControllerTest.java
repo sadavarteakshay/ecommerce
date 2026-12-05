@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ecommerce.product.config.SecurityConfig;
 import com.ecommerce.product.models.Category;
 import com.ecommerce.product.models.Product;
+import com.ecommerce.product.search.ProductReindexService;
 import com.ecommerce.product.search.ProductSearchCriteria;
 import com.ecommerce.product.search.ProductSearchService;
 import java.util.List;
@@ -33,6 +34,9 @@ class ProductSearchControllerTest {
 
     @MockBean
     private ProductSearchService searchService;
+
+    @MockBean
+    private ProductReindexService reindexService;
 
     @MockBean
     private JwtDecoder jwtDecoder;
@@ -63,5 +67,26 @@ class ProductSearchControllerTest {
     @Test
     void nonNumericPriceReturns400() throws Exception {
         mockMvc.perform(get("/products/search?minPrice=abc")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void reindexNeedsAnAdmin() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/products/search/reindex"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/products/search/reindex")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
+                                .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void reindexReturnsHowManyWereProcessed() throws Exception {
+        when(reindexService.reindexAll()).thenReturn(42);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/products/search/reindex")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
+                                .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.processed").value(42));
     }
 }
