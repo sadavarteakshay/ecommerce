@@ -5,17 +5,22 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.ecommerce.product.dtos.ProductRequestDto;
 import com.ecommerce.product.models.Category;
 import com.ecommerce.product.models.Product;
 import com.ecommerce.product.services.ProductService;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -111,5 +116,72 @@ class ProductControllerTest {
         mockMvc.perform(get("/products/categories"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[1]").value("jewelery"));
+    }
+
+    @Test
+    void putReplacesProductAndReturns200() throws Exception {
+        when(productService.replaceProduct(eq("1"), any())).thenReturn(Optional.of(sample("1")));
+
+        mockMvc.perform(put("/products/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Backpack\",\"price\":109.95,\"category\":\"bags\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Backpack"));
+    }
+
+    @Test
+    void putUnknownProductReturns404() throws Exception {
+        when(productService.replaceProduct(eq("99"), any())).thenReturn(Optional.empty());
+
+        mockMvc.perform(put("/products/99").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void patchPassesOnlyGivenFieldsToService() throws Exception {
+        when(productService.updateProduct(eq("1"), any())).thenReturn(Optional.of(sample("1")));
+
+        mockMvc.perform(patch("/products/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"price\":5.5}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<ProductRequestDto> captor = ArgumentCaptor.forClass(ProductRequestDto.class);
+        Mockito.verify(productService).updateProduct(eq("1"), captor.capture());
+        org.assertj.core.api.Assertions.assertThat(captor.getValue().getPrice()).isEqualTo(5.5);
+        org.assertj.core.api.Assertions.assertThat(captor.getValue().getTitle()).isNull();
+    }
+
+    @Test
+    void patchUnknownProductReturns404() throws Exception {
+        when(productService.updateProduct(eq("99"), any())).thenReturn(Optional.empty());
+
+        mockMvc.perform(patch("/products/99").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void createBodyIsPassedToService() throws Exception {
+        when(productService.createProduct(any())).thenReturn(sample("7"));
+
+        mockMvc.perform(post("/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Cap\",\"price\":3,\"category\":\"hats\"}"))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<ProductRequestDto> captor = ArgumentCaptor.forClass(ProductRequestDto.class);
+        Mockito.verify(productService).createProduct(captor.capture());
+        org.assertj.core.api.Assertions.assertThat(captor.getValue().getCategory()).isEqualTo("hats");
+    }
+
+    @Test
+    void wrongContentTypeReturns415() throws Exception {
+        mockMvc.perform(post("/products").contentType(MediaType.TEXT_PLAIN).content("x"))
+                .andExpect(status().isUnsupportedMediaType());
+    }
+
+    @Test
+    void unsupportedMethodReturns405() throws Exception {
+        mockMvc.perform(delete("/products")).andExpect(status().isMethodNotAllowed());
     }
 }
