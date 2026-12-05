@@ -82,6 +82,12 @@ docker compose up --build
 | user-service | http://localhost:8082/auth/login |
 | MySQL | localhost:3306 (user `root`) |
 
+### Images
+
+Every merge to `main` that touches a service publishes its image to GitHub Container Registry:
+`ghcr.io/sadavarteakshay/ecommerce-product-service` and `ghcr.io/sadavarteakshay/ecommerce-user-service`
+(tags `latest` and the commit sha).
+
 ### One service from source
 
 ```bash
