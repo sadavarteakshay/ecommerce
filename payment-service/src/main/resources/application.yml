@@ -25,6 +25,13 @@ stripe:
   success-url: ${STRIPE_SUCCESS_URL:http://localhost:3000/payment/success}
   cancel-url: ${STRIPE_CANCEL_URL:http://localhost:3000/payment/cancelled}
 
+# Safety net for lost webhooks: payments still PENDING after min-age are checked with Stripe directly
+payments:
+  pending-check:
+    enabled: ${PENDING_CHECK_ENABLED:true}
+    interval-ms: ${PENDING_CHECK_INTERVAL_MS:300000}
+    min-age-minutes: ${PENDING_CHECK_MIN_AGE_MINUTES:10}
+
 management:
   endpoints:
     web:
