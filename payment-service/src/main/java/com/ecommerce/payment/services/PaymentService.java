@@ -8,6 +8,8 @@ import com.ecommerce.payment.exceptions.PaymentNotFoundException;
 import com.ecommerce.payment.gateway.CheckoutSession;
 import com.ecommerce.payment.gateway.PaymentGateway;
 import com.ecommerce.payment.repositories.PaymentRepository;
+import com.ecommerce.payment.notify.PaymentStatusChanged;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,10 +18,13 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final PaymentGateway gateway;
+    private final ApplicationEventPublisher events;
 
-    public PaymentService(PaymentRepository paymentRepository, PaymentGateway gateway) {
+    public PaymentService(PaymentRepository paymentRepository, PaymentGateway gateway,
+                          ApplicationEventPublisher events) {
         this.paymentRepository = paymentRepository;
         this.gateway = gateway;
+        this.events = events;
     }
 
     /**
@@ -64,6 +69,7 @@ public class PaymentService {
         }
         payment.setStatus(newStatus);
         paymentRepository.save(payment);
+        events.publishEvent(new PaymentStatusChanged(payment.getOrderId(), newStatus));
         return true;
     }
 

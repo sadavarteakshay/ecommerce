@@ -18,6 +18,10 @@ spring:
         jwt:
           jwk-set-uri: ${JWKS_URI:http://localhost:8082/oauth2/jwks}
 
+clients:
+  user-service-url: ${USER_SERVICE_URL:http://localhost:8082}
+  order-service-url: ${ORDER_SERVICE_URL:http://localhost:8083}
+
 # Stripe test mode. The secret key is only ever read from the environment.
 stripe:
   secret-key: ${STRIPE_SECRET_KEY:}
@@ -31,6 +35,10 @@ payments:
     enabled: ${PENDING_CHECK_ENABLED:true}
     interval-ms: ${PENDING_CHECK_INTERVAL_MS:300000}
     min-age-minutes: ${PENDING_CHECK_MIN_AGE_MINUTES:10}
+
+oauth:
+  service-client-id: service-client
+  service-client-secret: ${OAUTH_SERVICE_CLIENT_SECRET:service-secret}
 
 management:
   endpoints:
