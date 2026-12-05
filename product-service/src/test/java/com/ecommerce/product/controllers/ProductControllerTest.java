@@ -59,7 +59,10 @@ class ProductControllerTest {
     void getUnknownProductReturns404() throws Exception {
         when(productService.getProductById(99L)).thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/products/99")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/products/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Product with id 99 not found"));
     }
 
     @Test
@@ -85,6 +88,20 @@ class ProductControllerTest {
         when(productService.deleteProduct(eq(99L))).thenReturn(false);
 
         mockMvc.perform(delete("/products/99")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void malformedBodyReturns400() throws Exception {
+        mockMvc.perform(post("/products").contentType(MediaType.APPLICATION_JSON).content("{not json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Bad Request"));
+    }
+
+    @Test
+    void unexpectedErrorReturns500() throws Exception {
+        when(productService.getAllProducts()).thenThrow(new IllegalStateException("boom"));
+
+        mockMvc.perform(get("/products")).andExpect(status().isInternalServerError());
     }
 
     @Test
