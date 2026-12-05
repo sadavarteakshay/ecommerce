@@ -58,12 +58,13 @@ spec:
               value: "0"
           ports:
             - containerPort: 9092
+          # A TCP check on purpose: asking the broker with kafka-topics.sh makes it answer "connect to kafka:9092"
+          # (its advertised address), which is this Service, and a Service has no endpoints until the pod is Ready.
           readinessProbe:
-            exec:
-              command: ["/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "localhost:9092", "--list"]
-            initialDelaySeconds: 15
+            tcpSocket:
+              port: 9092
+            initialDelaySeconds: 20
             periodSeconds: 10
-            timeoutSeconds: 10
             failureThreshold: 20
           resources:
             requests:
