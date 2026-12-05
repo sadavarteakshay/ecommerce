@@ -82,6 +82,7 @@ docker compose up --build
 | product-service | http://localhost:8081/products |
 | user-service | http://localhost:8082/auth/login |
 | MySQL | localhost:3306 (user `root`) |
+| Elasticsearch | http://localhost:9200 |
 
 ### Images
 

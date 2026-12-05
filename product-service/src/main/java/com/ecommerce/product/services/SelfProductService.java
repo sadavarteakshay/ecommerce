@@ -6,6 +6,7 @@ import com.ecommerce.product.entities.ProductEntity;
 import com.ecommerce.product.models.Product;
 import com.ecommerce.product.repositories.CategoryRepository;
 import com.ecommerce.product.repositories.ProductRepository;
+import com.ecommerce.product.search.ProductIndexer;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,6 +15,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** ProductService backed by our own MySQL database. It wins over the FakeStore one via @Primary. */
 @Service
@@ -23,10 +26,13 @@ public class SelfProductService implements ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final ProductIndexer indexer;
 
-    public SelfProductService(ProductRepository productRepository, CategoryRepository categoryRepository) {
+    public SelfProductService(ProductRepository productRepository, CategoryRepository categoryRepository,
+                              ProductIndexer indexer) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
+        this.indexer = indexer;
     }
 
     @Override
@@ -51,7 +57,7 @@ public class SelfProductService implements ProductService {
     public Product createProduct(ProductRequestDto request) {
         ProductEntity entity = new ProductEntity();
         apply(entity, request);
-        return ProductMapper.toModel(productRepository.save(entity));
+        return saved(entity);
     }
 
     @Override
@@ -63,7 +69,7 @@ public class SelfProductService implements ProductService {
             entity.setPrice(0);
             entity.setCategory(null);
             apply(entity, request);
-            return ProductMapper.toModel(productRepository.save(entity));
+            return saved(entity);
         });
     }
 
@@ -71,7 +77,7 @@ public class SelfProductService implements ProductService {
     public Optional<Product> updateProduct(String id, ProductRequestDto request) {
         return find(id).map(entity -> {
             apply(entity, request);
-            return ProductMapper.toModel(productRepository.save(entity));
+            return saved(entity);
         });
     }
 
@@ -81,6 +87,7 @@ public class SelfProductService implements ProductService {
         return find(id).map(entity -> {
             entity.setDeleted(true);
             productRepository.save(entity);
+            afterCommit(() -> indexer.remove(entity.getId().toString()));
             return true;
         }).orElse(false);
     }
@@ -116,6 +123,26 @@ public class SelfProductService implements ProductService {
         if (request.getCategory() != null) {
             entity.setCategory(categoryRepository.findByName(request.getCategory())
                     .orElseGet(() -> categoryRepository.save(new CategoryEntity(request.getCategory()))));
+        }
+    }
+
+    /** Saves, then tells the search index once the database transaction has really committed. */
+    private Product saved(ProductEntity entity) {
+        Product product = ProductMapper.toModel(productRepository.save(entity));
+        afterCommit(() -> indexer.index(product));
+        return product;
+    }
+
+    private void afterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
         }
     }
 }

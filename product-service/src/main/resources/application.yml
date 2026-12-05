@@ -14,12 +14,25 @@ spring:
         jwt:
           # Public keys of user-service; fetched lazily so this service can start first.
           jwk-set-uri: ${JWKS_URI:http://localhost:8082/oauth2/jwks}
+  elasticsearch:
+    uris: ${ELASTICSEARCH_URI:http://localhost:9200}
+    connection-timeout: 2s
+    socket-timeout: 5s
   jpa:
     hibernate:
       ddl-auto: validate
     open-in-view: false
 
+# Elasticsearch is optional: with search.elasticsearch.enabled=false (default) products are only searched
+# in MySQL and the service must not report DOWN just because Elasticsearch is absent.
+search:
+  elasticsearch:
+    enabled: ${SEARCH_ELASTICSEARCH_ENABLED:false}
+
 management:
+  health:
+    elasticsearch:
+      enabled: false
   endpoints:
     web:
       exposure:
