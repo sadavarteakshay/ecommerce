@@ -7,6 +7,7 @@ set -euo pipefail
 USER_URL=${USER_URL:-http://localhost:8082}
 PRODUCT_URL=${PRODUCT_URL:-http://localhost:8081}
 ORDER_URL=${ORDER_URL:-http://localhost:8083}
+GATEWAY_URL=${GATEWAY_URL:-http://localhost:8080}
 MAILPIT_URL=${MAILPIT_URL:-http://localhost:8025}
 SERVICE_SECRET=${OAUTH_SERVICE_CLIENT_SECRET:-service-secret}
 EMAIL="smoke-$(date +%s)@example.com"
@@ -17,7 +18,7 @@ fail() { printf 'FAILED: %s\n' "$1" >&2; exit 1; }
 json() { curl -fsS -H 'Content-Type: application/json' "$@"; }
 
 step "Waiting for every service to be healthy"
-for url in "$PRODUCT_URL" "$USER_URL" "$ORDER_URL" "http://localhost:8084" "http://localhost:8085"; do
+for url in "$PRODUCT_URL" "$USER_URL" "$ORDER_URL" "http://localhost:8084" "http://localhost:8085" "$GATEWAY_URL"; do
   for i in $(seq 1 60); do
     curl -fs "$url/actuator/health" >/dev/null 2>&1 && break
     [ "$i" = 60 ] && fail "$url did not become healthy"
@@ -50,6 +51,12 @@ ORDER=$(json -X POST "$ORDER_URL/orders" -H "Authorization: Bearer $TOKEN" -H "X
 echo "$ORDER" | jq '{id, status, totalAmount, paymentUrl}'
 echo "$ORDER" | jq -e '.status == "CREATED" or .status == "PENDING_PAYMENT"' >/dev/null || fail "unexpected order status"
 echo "request id: $REQUEST_ID"
+
+step "Through the gateway: products are public, orders need a token, internal APIs are not reachable"
+curl -fsS "$GATEWAY_URL/products" >/dev/null || fail "gateway did not forward GET /products"
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$GATEWAY_URL/orders")" = 401 ] || fail "gateway let /orders through without a token"
+[ "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$GATEWAY_URL/orders")" = 200 ] || fail "gateway rejected a valid token on /orders"
+[ "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $SERVICE_TOKEN" "$GATEWAY_URL/internal/orders/x/payment-status")" = 404 ] || fail "internal API is reachable through the gateway"
 
 step "Welcome email in Mailpit (sent by notification-service after the Kafka event)"
 for i in $(seq 1 20); do

@@ -17,7 +17,7 @@ milestone at a time.
 | `order-service` | Cart and order placement | Done |
 | `payment-service` | Stripe payment links, webhooks, reconciliation | Payments, webhooks, callback and nightly reconciliation |
 | `notification-service` | Emails triggered by Kafka events | Done |
-| `api-gateway` | Single entry point that routes to every service | Planned (M12) |
+| `api-gateway` | Single entry point that routes to every service | Done |
 
 ## Tech stack
 
@@ -60,6 +60,7 @@ ecommerce/
 ├── order-service/
 ├── payment-service/
 ├── notification-service/
+├── api-gateway/
 ├── ...
 ├── docker-compose.yml      # local stack
 ├── deploy/aws/             # AWS scripts and guide (not run yet, needs an account)
@@ -82,6 +83,7 @@ docker compose up --build
 
 | Service | URL |
 |---|---|
+| **api-gateway (use this)** | http://localhost:8080 |
 | product-service | http://localhost:8081/products |
 | user-service | http://localhost:8082/auth/login |
 | order-service | http://localhost:8083/cart (needs a bearer token) |
@@ -97,7 +99,7 @@ docker compose up --build
 ### Images
 
 Every merge to `main` that touches a service publishes its image to GitHub Container Registry:
-`ghcr.io/sadavarteakshay/ecommerce-<service>` (product, user, order, payment, notification)
+`ghcr.io/sadavarteakshay/ecommerce-<service>` (product, user, order, payment, notification, api-gateway)
 (tags `latest` and the commit sha).
 
 ### One service from source
@@ -139,3 +141,10 @@ Use `SPRING_PROFILES_ACTIVE=local` for readable lines in an IDE. Every service e
 With the stack up, `./scripts/smoke-test.sh` (needs `curl` and `jq`) signs a customer up, logs in, creates a product with a
 service token, fills a cart, places an order and checks that the welcome email reached Mailpit. The same script runs on a
 GitHub runner from Actions > "Full-stack smoke test" > Run workflow.
+
+### API gateway
+
+Customers talk to `http://localhost:8080` only. It routes `/auth`, `/oauth2` to user-service, `/products` to product-service,
+`/cart`, `/orders` to order-service, and Stripe's `/webhooks/stripe` plus `/payments/callback` to payment-service. Reading
+products and signing up are open; `/cart`, `/orders`, `/reconciliation` and product writes need a bearer token, checked at the
+edge and again by the receiving service. payment-service's internal API (`/payments`, `/internal/**`) is not routed at all.
