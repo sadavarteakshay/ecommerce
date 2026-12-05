@@ -21,4 +21,11 @@ class StripePaymentGatewayTest {
         assertThatThrownBy(() -> gateway.createCheckout("o1", new BigDecimal("5.00"), "USD", "x"))
                 .isInstanceOf(GatewayException.class).hasMessageContaining("STRIPE_SECRET_KEY");
     }
+
+    @Test
+    void stripeStatusesMapToOutcomes() {
+        assertThat(StripePaymentGateway.outcomeOf("complete", "paid")).isEqualTo(CheckoutOutcome.PAID);
+        assertThat(StripePaymentGateway.outcomeOf("expired", "unpaid")).isEqualTo(CheckoutOutcome.EXPIRED);
+        assertThat(StripePaymentGateway.outcomeOf("open", "unpaid")).isEqualTo(CheckoutOutcome.STILL_OPEN);
+    }
 }
