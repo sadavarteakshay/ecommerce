@@ -1,5 +1,7 @@
 # ecommerce
 
+[![CI](https://github.com/sadavarteakshay/ecommerce/actions/workflows/ci.yml/badge.svg)](https://github.com/sadavarteakshay/ecommerce/actions/workflows/ci.yml)
+
 Backend for an ecommerce platform, built as a set of Java Spring Boot microservices.
 
 The project grows step by step: it starts with a single product catalog service and adds
