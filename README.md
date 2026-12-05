@@ -16,7 +16,7 @@ milestone at a time.
 | `user-service` | Signup, login, JWT and OAuth 2 tokens | Done |
 | `order-service` | Cart and order placement | Done |
 | `payment-service` | Stripe payment links, webhooks, reconciliation | Payments and webhooks done; reconciliation planned (M9) |
-| `notification-service` | Emails triggered by Kafka events | Planned (M8) |
+| `notification-service` | Emails triggered by Kafka events | Done |
 | `api-gateway` | Single entry point that routes to every service | Planned (M12) |
 
 ## Tech stack
@@ -59,6 +59,7 @@ ecommerce/
 ├── user-service/
 ├── order-service/
 ├── payment-service/
+├── notification-service/
 ├── ...
 ├── docker-compose.yml      # local stack
 ├── deploy/aws/             # AWS scripts and guide (not run yet, needs an account)
@@ -88,12 +89,13 @@ docker compose up --build
 | MySQL | localhost:3306 (user `root`) |
 | Elasticsearch | http://localhost:9200 |
 | Kafka | localhost:29092 (topics: `user.signed-up`, `order.placed`, `payment.succeeded`) |
+| notification-service | http://localhost:8085/actuator/health |
 | Mailpit (caught emails) | http://localhost:8025 |
 
 ### Images
 
 Every merge to `main` that touches a service publishes its image to GitHub Container Registry:
-`ghcr.io/sadavarteakshay/ecommerce-<service>` (product, user, order, payment)
+`ghcr.io/sadavarteakshay/ecommerce-<service>` (product, user, order, payment, notification)
 (tags `latest` and the commit sha).
 
 ### One service from source
