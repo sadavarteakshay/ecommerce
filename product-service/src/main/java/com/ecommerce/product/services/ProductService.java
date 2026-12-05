@@ -9,15 +9,15 @@ public interface ProductService {
 
     List<Product> getAllProducts();
 
-    Optional<Product> getProductById(Long id);
+    Optional<Product> getProductById(String id);
 
     Product createProduct(ProductRequestDto request);
 
-    Optional<Product> replaceProduct(Long id, ProductRequestDto request);
+    Optional<Product> replaceProduct(String id, ProductRequestDto request);
 
-    Optional<Product> updateProduct(Long id, ProductRequestDto request);
+    Optional<Product> updateProduct(String id, ProductRequestDto request);
 
-    boolean deleteProduct(Long id);
+    boolean deleteProduct(String id);
 
     List<String> getAllCategories();
 }

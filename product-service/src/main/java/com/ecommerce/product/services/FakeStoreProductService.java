@@ -33,7 +33,7 @@ public class FakeStoreProductService implements ProductService {
     }
 
     @Override
-    public Optional<Product> getProductById(Long id) {
+    public Optional<Product> getProductById(String id) {
         FakeStoreProductDto dto = restTemplate.getForObject(baseUrl + "/products/" + id, FakeStoreProductDto.class);
         return Optional.ofNullable(dto).map(FakeStoreProductDto::toProduct);
     }
@@ -46,7 +46,7 @@ public class FakeStoreProductService implements ProductService {
     }
 
     @Override
-    public Optional<Product> replaceProduct(Long id, ProductRequestDto request) {
+    public Optional<Product> replaceProduct(String id, ProductRequestDto request) {
         if (getProductById(id).isEmpty()) {
             return Optional.empty();
         }
@@ -57,7 +57,7 @@ public class FakeStoreProductService implements ProductService {
     }
 
     @Override
-    public Optional<Product> updateProduct(Long id, ProductRequestDto request) {
+    public Optional<Product> updateProduct(String id, ProductRequestDto request) {
         Optional<Product> existing = getProductById(id);
         if (existing.isEmpty()) {
             return Optional.empty();
@@ -74,7 +74,7 @@ public class FakeStoreProductService implements ProductService {
     }
 
     @Override
-    public boolean deleteProduct(Long id) {
+    public boolean deleteProduct(String id) {
         if (getProductById(id).isEmpty()) {
             return false;
         }

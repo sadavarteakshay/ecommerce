@@ -11,7 +11,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class FakeStoreProductDto {
-    private Long id;
+    private String id;
     private String title;
     private String description;
     private double price;
