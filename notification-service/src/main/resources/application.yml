@@ -34,7 +34,10 @@ notifications:
   from: ${MAIL_FROM:no-reply@ecommerce.local}
 
 management:
+  metrics:
+    tags:
+      application: ${spring.application.name}
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
