@@ -34,6 +34,9 @@ class WebhookControllerTest {
     @Autowired
     private PaymentRepository paymentRepository;
 
+    @Autowired
+    private com.ecommerce.payment.repositories.ProcessedWebhookEventRepository processedEvents;
+
     @MockBean
     private JwtDecoder jwtDecoder;
 
@@ -48,7 +51,11 @@ class WebhookControllerTest {
     }
 
     private String event(String type) {
-        return "{\"id\":\"evt_1\",\"object\":\"event\",\"api_version\":\"2024-06-20\",\"created\":1,"
+        return event("evt_" + type, type);
+    }
+
+    private String event(String id, String type) {
+        return "{\"id\":\"" + id + "\",\"object\":\"event\",\"api_version\":\"2024-06-20\",\"created\":1,"
                 + "\"livemode\":false,\"type\":\"" + type + "\",\"data\":{\"object\":{\"id\":\"cs_test_1\","
                 + "\"object\":\"checkout.session\"}}}";
     }
@@ -112,5 +119,28 @@ class WebhookControllerTest {
         String body = event("customer.created");
         send(body, sign(body, "whsec_test")).andExpect(status().isOk());
         assertThat(currentStatus()).isEqualTo(PaymentStatus.PENDING);
+    }
+
+    @Test
+    void sameEventIdDeliveredTwiceIsRecordedOnceAndNotReprocessed() throws Exception {
+        String body = event("evt_same", "checkout.session.completed");
+        send(body, sign(body, "whsec_test")).andExpect(status().isOk());
+        assertThat(processedEvents.count()).isEqualTo(1);
+        assertThat(currentStatus()).isEqualTo(PaymentStatus.SUCCEEDED);
+
+        // Simulate the payment being reset (e.g. an operator fix); a replay of the same event must not undo it.
+        PaymentEntity p = paymentRepository.findByOrderId("o1").orElseThrow();
+        p.setStatus(PaymentStatus.PENDING);
+        paymentRepository.saveAndFlush(p);
+        send(body, sign(body, "whsec_test")).andExpect(status().isOk());
+        assertThat(processedEvents.count()).isEqualTo(1);
+        assertThat(currentStatus()).isEqualTo(PaymentStatus.PENDING);
+    }
+
+    @Test
+    void ignoredEventTypesAreNotRecorded() throws Exception {
+        String body = event("customer.created");
+        send(body, sign(body, "whsec_test")).andExpect(status().isOk());
+        assertThat(processedEvents.count()).isZero();
     }
 }

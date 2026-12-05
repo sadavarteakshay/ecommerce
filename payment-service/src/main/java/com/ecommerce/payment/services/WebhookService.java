@@ -1,6 +1,8 @@
 package com.ecommerce.payment.services;
 
 import com.ecommerce.payment.entities.PaymentStatus;
+import com.ecommerce.payment.entities.ProcessedWebhookEvent;
+import com.ecommerce.payment.repositories.ProcessedWebhookEventRepository;
 import com.ecommerce.payment.exceptions.InvalidWebhookException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Checks the Stripe-Signature header, then turns the event into a payment status change. */
 @Service
@@ -19,16 +22,21 @@ public class WebhookService {
     private static final Logger log = LoggerFactory.getLogger(WebhookService.class);
 
     private final PaymentService paymentService;
+    private final ProcessedWebhookEventRepository processedEvents;
     private final ObjectMapper objectMapper;
     private final String webhookSecret;
 
-    public WebhookService(PaymentService paymentService, ObjectMapper objectMapper,
+    public WebhookService(PaymentService paymentService, ProcessedWebhookEventRepository processedEvents,
+                          ObjectMapper objectMapper,
                           @Value("${stripe.webhook-secret:}") String webhookSecret) {
         this.paymentService = paymentService;
+        this.processedEvents = processedEvents;
         this.objectMapper = objectMapper;
         this.webhookSecret = webhookSecret;
     }
 
+    /** One transaction: the event is marked processed only if its effect was saved too, so a failure can be retried. */
+    @Transactional
     public void handle(String payload, String signatureHeader) {
         if (webhookSecret.isBlank()) {
             throw new InvalidWebhookException("STRIPE_WEBHOOK_SECRET is not configured", null);
@@ -43,6 +51,10 @@ public class WebhookService {
             throw new InvalidWebhookException("Invalid Stripe signature", e);
         }
 
+        if (processedEvents.existsById(event.getId())) {
+            log.info("Stripe event {} was already handled, ignoring the repeat", event.getId());
+            return;
+        }
         PaymentStatus newStatus = switch (event.getType()) {
             case "checkout.session.completed", "checkout.session.async_payment_succeeded" -> PaymentStatus.SUCCEEDED;
             case "checkout.session.async_payment_failed" -> PaymentStatus.FAILED;
@@ -53,6 +65,7 @@ public class WebhookService {
             log.debug("Ignoring Stripe event {}", event.getType());
             return;
         }
+        processedEvents.save(new ProcessedWebhookEvent(event.getId(), event.getType()));
         String sessionId = sessionId(payload);
         boolean changed = paymentService.updateStatus(sessionId, newStatus);
         log.info("Stripe event {} for {} -> {} (changed={})", event.getType(), sessionId, newStatus, changed);
