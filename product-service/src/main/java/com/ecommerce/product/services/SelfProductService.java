@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.context.annotation.Primary;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +34,12 @@ public class SelfProductService implements ProductService {
     @Transactional(readOnly = true)
     public List<Product> getAllProducts() {
         return productRepository.findAll().stream().map(this::toModel).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Product> getProducts(Pageable pageable) {
+        return productRepository.findAll(pageable).map(this::toModel);
     }
 
     @Override

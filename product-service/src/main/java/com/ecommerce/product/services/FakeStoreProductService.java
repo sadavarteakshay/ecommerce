@@ -3,10 +3,15 @@ package com.ecommerce.product.services;
 import com.ecommerce.product.dtos.FakeStoreProductDto;
 import com.ecommerce.product.dtos.ProductRequestDto;
 import com.ecommerce.product.models.Product;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
@@ -30,6 +35,23 @@ public class FakeStoreProductService implements ProductService {
             return List.of();
         }
         return Arrays.stream(body).map(FakeStoreProductDto::toProduct).toList();
+    }
+
+    /** FakeStore has no paging, so fetch everything and slice here. */
+    @Override
+    public Page<Product> getProducts(Pageable pageable) {
+        List<Product> all = new ArrayList<>(getAllProducts());
+        pageable.getSort().stream().findFirst().ifPresent(order -> {
+            Comparator<Product> comparator = switch (order.getProperty()) {
+                case "title" -> Comparator.comparing(Product::getTitle, Comparator.nullsLast(String::compareToIgnoreCase));
+                case "price" -> Comparator.comparingDouble(Product::getPrice);
+                default -> Comparator.comparing(Product::getId, Comparator.nullsLast(String::compareTo));
+            };
+            all.sort(order.isAscending() ? comparator : comparator.reversed());
+        });
+        int from = (int) Math.min(pageable.getOffset(), all.size());
+        int to = Math.min(from + pageable.getPageSize(), all.size());
+        return new PageImpl<>(all.subList(from, to), pageable, all.size());
     }
 
     @Override
