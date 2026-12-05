@@ -58,7 +58,10 @@ oauth:
   service-client-secret: ${OAUTH_SERVICE_CLIENT_SECRET:service-secret}
 
 management:
+  metrics:
+    tags:
+      application: ${spring.application.name}
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
