@@ -13,9 +13,12 @@ import com.ecommerce.order.exceptions.InvalidRequestException;
 import com.ecommerce.order.exceptions.OrderNotFoundException;
 import com.ecommerce.order.repositories.CartRepository;
 import com.ecommerce.order.repositories.OrderRepository;
+import com.ecommerce.order.events.DomainEvent;
+import com.ecommerce.order.events.OrderPlaced;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,9 +29,11 @@ public class OrderService {
     private final CartRepository cartRepository;
     private final OrderRepository orderRepository;
     private final ProductCatalog productCatalog;
+    private final ApplicationEventPublisher events;
 
     public OrderService(CartRepository cartRepository, OrderRepository orderRepository,
-                        ProductCatalog productCatalog) {
+                        ProductCatalog productCatalog, ApplicationEventPublisher events) {
+        this.events = events;
         this.cartRepository = cartRepository;
         this.orderRepository = orderRepository;
         this.productCatalog = productCatalog;
@@ -61,6 +66,9 @@ public class OrderService {
 
         cart.getItems().clear();
         cartRepository.save(cart);
+        events.publishEvent(new DomainEvent("order.placed", saved.getId().toString(),
+                new OrderPlaced(saved.getId().toString(), userId, saved.getTotalAmount(), saved.getCurrency(),
+                        saved.getItems().size())));
         return toDto(saved);
     }
 
