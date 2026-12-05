@@ -1,5 +1,6 @@
 package com.ecommerce.payment.notify;
 
+import com.ecommerce.payment.logging.RequestIdPropagation;
 import com.ecommerce.payment.auth.ServiceTokenProvider;
 import com.ecommerce.payment.entities.PaymentStatus;
 import java.util.Map;
@@ -14,7 +15,8 @@ public class HttpOrderNotifier implements OrderNotifier {
     private final ServiceTokenProvider tokens;
 
     public HttpOrderNotifier(@Value("${clients.order-service-url}") String baseUrl, ServiceTokenProvider tokens) {
-        this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+        this.restClient = RestClient.builder().baseUrl(baseUrl)
+                .requestInterceptor(new RequestIdPropagation()).build();
         this.tokens = tokens;
     }
 
