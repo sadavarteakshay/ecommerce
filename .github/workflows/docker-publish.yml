@@ -6,6 +6,8 @@ on:
     paths:
       - "product-service/**"
       - "user-service/**"
+      - "order-service/**"
+      - "payment-service/**"
       - ".github/workflows/docker-publish.yml"
   workflow_dispatch:
 
@@ -20,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [product-service, user-service]
+        service: [product-service, user-service, order-service, payment-service]
     steps:
       - uses: actions/checkout@v4
 
