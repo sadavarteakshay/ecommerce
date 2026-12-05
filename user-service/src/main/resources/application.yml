@@ -21,3 +21,4 @@ management:
 
 auth:
   session-minutes: 60
+  issuer: ${AUTH_ISSUER:http://localhost:8082}
