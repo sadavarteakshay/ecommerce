@@ -31,13 +31,13 @@ class ProductControllerTest {
     @MockBean
     private ProductService productService;
 
-    private Product sample(long id) {
+    private Product sample(String id) {
         return new Product(id, "Backpack", "A bag", 109.95, "img.png", new Category(null, "bags"));
     }
 
     @Test
     void getAllProductsReturns200WithList() throws Exception {
-        when(productService.getAllProducts()).thenReturn(List.of(sample(1), sample(2)));
+        when(productService.getAllProducts()).thenReturn(List.of(sample("1"), sample("2")));
 
         mockMvc.perform(get("/products"))
                 .andExpect(status().isOk())
@@ -47,17 +47,17 @@ class ProductControllerTest {
 
     @Test
     void getProductByIdReturns200() throws Exception {
-        when(productService.getProductById(1L)).thenReturn(Optional.of(sample(1)));
+        when(productService.getProductById("1")).thenReturn(Optional.of(sample("1")));
 
         mockMvc.perform(get("/products/1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.id").value("1"))
                 .andExpect(jsonPath("$.category").value("bags"));
     }
 
     @Test
     void getUnknownProductReturns404() throws Exception {
-        when(productService.getProductById(99L)).thenReturn(Optional.empty());
+        when(productService.getProductById("99")).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/products/99"))
                 .andExpect(status().isNotFound())
@@ -67,7 +67,7 @@ class ProductControllerTest {
 
     @Test
     void createProductReturns201WithLocation() throws Exception {
-        when(productService.createProduct(any())).thenReturn(sample(21));
+        when(productService.createProduct(any())).thenReturn(sample("21"));
 
         mockMvc.perform(post("/products")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -78,14 +78,14 @@ class ProductControllerTest {
 
     @Test
     void deleteProductReturns204() throws Exception {
-        when(productService.deleteProduct(eq(1L))).thenReturn(true);
+        when(productService.deleteProduct(eq("1"))).thenReturn(true);
 
         mockMvc.perform(delete("/products/1")).andExpect(status().isNoContent());
     }
 
     @Test
     void deleteUnknownProductReturns404() throws Exception {
-        when(productService.deleteProduct(eq(99L))).thenReturn(false);
+        when(productService.deleteProduct(eq("99"))).thenReturn(false);
 
         mockMvc.perform(delete("/products/99")).andExpect(status().isNotFound());
     }

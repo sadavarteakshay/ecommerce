@@ -34,7 +34,7 @@ public class ProductController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ProductResponseDto> getProductById(@PathVariable Long id) {
+    public ResponseEntity<ProductResponseDto> getProductById(@PathVariable String id) {
         return productService.getProductById(id)
                 .map(p -> ResponseEntity.ok(ProductResponseDto.from(p)))
                 .orElseThrow(() -> new ProductNotFoundException(id));
@@ -47,7 +47,7 @@ public class ProductController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ProductResponseDto> replaceProduct(@PathVariable Long id,
+    public ResponseEntity<ProductResponseDto> replaceProduct(@PathVariable String id,
                                                              @RequestBody ProductRequestDto request) {
         return productService.replaceProduct(id, request)
                 .map(p -> ResponseEntity.ok(ProductResponseDto.from(p)))
@@ -55,7 +55,7 @@ public class ProductController {
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<ProductResponseDto> updateProduct(@PathVariable Long id,
+    public ResponseEntity<ProductResponseDto> updateProduct(@PathVariable String id,
                                                             @RequestBody ProductRequestDto request) {
         return productService.updateProduct(id, request)
                 .map(p -> ResponseEntity.ok(ProductResponseDto.from(p)))
@@ -63,7 +63,7 @@ public class ProductController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteProduct(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteProduct(@PathVariable String id) {
         if (!productService.deleteProduct(id)) {
             throw new ProductNotFoundException(id);
         }

@@ -11,7 +11,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ProductResponseDto {
-    private Long id;
+    private String id;
     private String title;
     private String description;
     private double price;
