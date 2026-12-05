@@ -132,4 +132,19 @@ class NotificationServiceTest {
         listeners.userSignedUp("not json");
         assertThat(mail.sent).hasSize(1);
     }
+
+    @Autowired
+    private io.micrometer.core.instrument.MeterRegistry registry;
+
+    @Test
+    void sentAndSkippedEmailsAreCountedByTypeAndStatus() {
+        double sentBefore = registry.counter("ecommerce.notifications", "type", "WELCOME", "status", "SENT").count();
+        double skippedBefore = registry.counter("ecommerce.notifications", "type", "ORDER_PLACED", "status", "SKIPPED").count();
+        signUp();
+        service.onOrderPlaced(new OrderPlaced("o-metric", "nobody", BigDecimal.TEN, "USD", 1));
+        assertThat(registry.counter("ecommerce.notifications", "type", "WELCOME", "status", "SENT").count())
+                .isEqualTo(sentBefore + 1);
+        assertThat(registry.counter("ecommerce.notifications", "type", "ORDER_PLACED", "status", "SKIPPED").count())
+                .isEqualTo(skippedBefore + 1);
+    }
 }
