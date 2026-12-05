@@ -1,0 +1,19 @@
+# kubectl apply -k deploy/k8s     (see deploy/k8s/README.md)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ecommerce
+resources:
+  - namespace.yaml
+  - config.yaml
+  - secrets.example.yaml
+  - infra/mysql.yaml
+  - infra/elasticsearch.yaml
+  - infra/kafka.yaml
+  - infra/mailpit.yaml
+  - apps/user-service.yaml
+  - apps/product-service.yaml
+  - apps/order-service.yaml
+  - apps/payment-service.yaml
+  - apps/notification-service.yaml
+  - apps/api-gateway.yaml
+  - ingress.yaml

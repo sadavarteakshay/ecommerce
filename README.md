@@ -99,7 +99,7 @@ docker compose up --build
 ### Images
 
 Every merge to `main` that touches a service publishes its image to GitHub Container Registry:
-`ghcr.io/sadavarteakshay/ecommerce-<service>` (product, user, order, payment, notification, api-gateway)
+`ghcr.io/sadavarteakshay/ecommerce-<service-name>` (for example `ecommerce-order-service`, `ecommerce-api-gateway`)
 (tags `latest` and the commit sha).
 
 ### One service from source

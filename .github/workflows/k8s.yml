@@ -1,0 +1,58 @@
+name: Kubernetes deploy test
+
+# Builds the images, creates a throwaway kind (Kubernetes in Docker) cluster, applies deploy/k8s and runs the
+# same smoke test as docker compose against it. Run it by hand: Actions tab > Run workflow.
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the images
+        run: |
+          printf '%s\n' user-service product-service order-service payment-service notification-service api-gateway \
+            | xargs -P 3 -I{} docker build -q -t ecommerce-{}:ci ./{}
+
+      - name: Create a kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: ecommerce
+
+      - name: Load the images into the cluster
+        run: |
+          for s in user-service product-service order-service payment-service notification-service api-gateway; do
+            kind load docker-image ecommerce-$s:ci --name ecommerce
+          done
+
+      - name: Apply the manifests (images swapped for the ones just built)
+        run: |
+          cp -r deploy/k8s /tmp/k8s
+          sed -i -E 's#ghcr.io/sadavarteakshay/(ecommerce-[a-z-]+):latest#\1:ci#' /tmp/k8s/apps/*.yaml
+          kubectl apply -k /tmp/k8s
+
+      - name: Wait until everything is ready
+        run: |
+          kubectl -n ecommerce rollout status statefulset/mysql --timeout=300s
+          for d in kafka elasticsearch mailpit user-service product-service order-service payment-service notification-service api-gateway; do
+            kubectl -n ecommerce rollout status deployment/$d --timeout=600s
+          done
+          kubectl -n ecommerce wait --for=condition=complete job/kafka-init --timeout=300s
+
+      - name: Smoke test through port-forwards
+        run: |
+          for pair in api-gateway:8080 product-service:8081 user-service:8082 order-service:8083 payment-service:8084 notification-service:8085 mailpit:8025; do
+            kubectl -n ecommerce port-forward svc/${pair%%:*} ${pair##*:}:${pair##*:} >/dev/null 2>&1 &
+          done
+          sleep 5
+          ./scripts/smoke-test.sh
+
+      - name: Show cluster state when something failed
+        if: failure()
+        run: |
+          kubectl -n ecommerce get pods -o wide
+          kubectl -n ecommerce describe pods | tail -150
+          for p in $(kubectl -n ecommerce get pods -o name); do echo "=== $p"; kubectl -n ecommerce logs $p --tail=40 || true; done

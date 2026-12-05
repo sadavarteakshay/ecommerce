@@ -1,0 +1,24 @@
+# Settings that are not secret. Service names (user-service, kafka, ...) are resolved by Kubernetes DNS.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ecommerce-config
+  namespace: ecommerce
+data:
+  JWKS_URI: http://user-service:8082/oauth2/jwks
+  USER_SERVICE_URL: http://user-service:8082
+  PRODUCT_SERVICE_URL: http://product-service:8081
+  ORDER_SERVICE_URL: http://order-service:8083
+  PAYMENT_SERVICE_URL: http://payment-service:8084
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  ELASTICSEARCH_URI: http://elasticsearch:9200
+  SEARCH_ELASTICSEARCH_ENABLED: "true"
+  MAIL_HOST: mailpit
+  MAIL_PORT: "1025"
+  MAIL_FROM: no-reply@ecommerce.local
+  DB_USERNAME: root
+  # The address customers use (the Ingress host). It is the "iss" of tokens and where Stripe sends people back to.
+  AUTH_ISSUER: http://ecommerce.local
+  PAYMENT_PUBLIC_URL: http://ecommerce.local
+  STOREFRONT_SUCCESS_URL: http://ecommerce.local/payment/success
+  STOREFRONT_CANCEL_URL: http://ecommerce.local/payment/cancelled
