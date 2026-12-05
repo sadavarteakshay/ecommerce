@@ -6,4 +6,7 @@ import java.math.BigDecimal;
 public interface PaymentGateway {
 
     CheckoutSession createCheckout(String orderId, BigDecimal amount, String currency, String description);
+
+    /** Asks the provider what happened to a checkout; used when a webhook never arrived. */
+    CheckoutOutcome fetchOutcome(String reference);
 }
