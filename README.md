@@ -87,6 +87,8 @@ docker compose up --build
 | payment-service | http://localhost:8084 (internal; Stripe webhook at `/webhooks/stripe`) |
 | MySQL | localhost:3306 (user `root`) |
 | Elasticsearch | http://localhost:9200 |
+| Kafka | localhost:29092 (topics: `user.signed-up`, `order.placed`, `payment.succeeded`) |
+| Mailpit (caught emails) | http://localhost:8025 |
 
 ### Images
 
