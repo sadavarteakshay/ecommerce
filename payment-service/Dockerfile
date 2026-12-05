@@ -8,7 +8,11 @@ RUN mvn -q -B package -DskipTests
 
 # Stage 2: small runtime image, runs as a non-root user
 FROM eclipse-temurin:21-jre
-RUN useradd --system --create-home app
+# curl is only used by the HEALTHCHECK below
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --system --create-home app
 USER app
 WORKDIR /app
 COPY --from=build /build/target/payment-service-*.jar app.jar
