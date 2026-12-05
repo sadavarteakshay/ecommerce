@@ -27,6 +27,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -56,12 +58,15 @@ class ProductControllerTest {
 
     @Test
     void getAllProductsReturns200WithList() throws Exception {
-        when(productService.getAllProducts()).thenReturn(List.of(sample("1"), sample("2")));
+        when(productService.getProducts(any()))
+                .thenReturn(new PageImpl<>(List.of(sample("1"), sample("2")), PageRequest.of(0, 20), 2));
 
         mockMvc.perform(get("/products"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].title").value("Backpack"));
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].title").value("Backpack"))
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalPages").value(1));
     }
 
     @Test
@@ -118,7 +123,7 @@ class ProductControllerTest {
 
     @Test
     void unexpectedErrorReturns500() throws Exception {
-        when(productService.getAllProducts()).thenThrow(new IllegalStateException("boom"));
+        when(productService.getProducts(any())).thenThrow(new IllegalStateException("boom"));
 
         mockMvc.perform(get("/products")).andExpect(status().isInternalServerError());
     }
@@ -197,5 +202,38 @@ class ProductControllerTest {
     @Test
     void unsupportedMethodReturns405() throws Exception {
         mockMvc.perform(delete("/products").with(admin())).andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test
+    void pagingAndSortParamsReachTheService() throws Exception {
+        when(productService.getProducts(any()))
+                .thenReturn(new PageImpl<>(List.of(sample("1")), PageRequest.of(2, 5), 11));
+
+        mockMvc.perform(get("/products?page=2&size=5&sort=price,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.size").value(5))
+                .andExpect(jsonPath("$.totalPages").value(3));
+
+        ArgumentCaptor<org.springframework.data.domain.Pageable> captor =
+                ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
+        Mockito.verify(productService).getProducts(captor.capture());
+        org.assertj.core.api.Assertions.assertThat(captor.getValue().getPageNumber()).isEqualTo(2);
+        org.assertj.core.api.Assertions.assertThat(captor.getValue().getPageSize()).isEqualTo(5);
+        org.assertj.core.api.Assertions.assertThat(captor.getValue().getSort().getOrderFor("price").isDescending())
+                .isTrue();
+    }
+
+    @Test
+    void unknownSortFieldReturns400() throws Exception {
+        mockMvc.perform(get("/products?sort=password,asc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("Cannot sort by")));
+    }
+
+    @Test
+    void oversizedPageReturns400() throws Exception {
+        mockMvc.perform(get("/products?size=1000")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/products?page=-1")).andExpect(status().isBadRequest());
     }
 }

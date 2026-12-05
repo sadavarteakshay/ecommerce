@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ecommerce.product.dtos.ProductRequestDto;
 import com.ecommerce.product.models.Product;
+import org.springframework.data.domain.Page;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -69,5 +70,20 @@ class SelfProductServiceTest {
     void unknownOrInvalidIdIsNotFound() {
         assertThat(productService.getProductById("not-a-uuid")).isEmpty();
         assertThat(productService.deleteProduct("00000000-0000-0000-0000-000000000000")).isFalse();
+    }
+
+    @Test
+    void pagesAreSlicedAndSorted() {
+        for (int i = 1; i <= 5; i++) {
+            productService.createProduct(new ProductRequestDto("P" + i, "d", i * 10.0, "i", "bags"));
+        }
+        entityManager.flush();
+        entityManager.clear();
+
+        Page<Product> page = productService.getProducts(PageRequests.of(1, 2, "price,desc"));
+
+        assertThat(page.getTotalElements()).isEqualTo(5);
+        assertThat(page.getTotalPages()).isEqualTo(3);
+        assertThat(page.getContent()).extracting(Product::getTitle).containsExactly("P3", "P2");
     }
 }

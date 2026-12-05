@@ -4,6 +4,9 @@ import com.ecommerce.product.dtos.ProductRequestDto;
 import com.ecommerce.product.models.Product;
 import com.ecommerce.product.services.ProductService;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import java.util.Optional;
 
 /**
@@ -21,6 +24,11 @@ public class StubProductService implements ProductService {
     @Override
     public List<Product> getAllProducts() {
         return List.of(cannedProduct);
+    }
+
+    @Override
+    public Page<Product> getProducts(Pageable pageable) {
+        return new PageImpl<>(List.of(cannedProduct), pageable, 1);
     }
 
     @Override
