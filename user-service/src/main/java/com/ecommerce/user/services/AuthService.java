@@ -12,10 +12,13 @@ import com.ecommerce.user.exceptions.UserAlreadyExistsException;
 import com.ecommerce.user.repositories.RoleRepository;
 import com.ecommerce.user.repositories.SessionRepository;
 import com.ecommerce.user.repositories.UserRepository;
+import com.ecommerce.user.events.DomainEvent;
+import com.ecommerce.user.events.UserSignedUp;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -31,11 +34,14 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final long sessionMinutes;
+    private final ApplicationEventPublisher events;
 
     public AuthService(UserRepository userRepository, RoleRepository roleRepository,
                        SessionRepository sessionRepository, PasswordEncoder passwordEncoder,
                        JwtService jwtService,
+                       ApplicationEventPublisher events,
                        @Value("${auth.session-minutes:60}") long sessionMinutes) {
+        this.events = events;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.sessionRepository = sessionRepository;
@@ -54,7 +60,10 @@ public class AuthService {
         user.setName(request.getName().trim());
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         roleRepository.findByName("USER").ifPresent(user.getRoles()::add);
-        return UserResponseDto.from(userRepository.save(user));
+        UserEntity saved = userRepository.save(user);
+        events.publishEvent(new DomainEvent("user.signed-up", saved.getId().toString(),
+                new UserSignedUp(saved.getId().toString(), saved.getEmail(), saved.getName())));
+        return UserResponseDto.from(saved);
     }
 
     /** Checks the password, opens a session row and returns a signed JWT whose jti is that session's id. */
