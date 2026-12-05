@@ -5,6 +5,7 @@ import com.ecommerce.payment.dtos.PaymentResponseDto;
 import com.ecommerce.payment.entities.PaymentEntity;
 import com.ecommerce.payment.entities.PaymentStatus;
 import com.ecommerce.payment.exceptions.PaymentNotFoundException;
+import com.ecommerce.payment.gateway.CheckoutOutcome;
 import com.ecommerce.payment.gateway.CheckoutSession;
 import com.ecommerce.payment.gateway.PaymentGateway;
 import com.ecommerce.payment.repositories.PaymentRepository;
@@ -78,6 +79,28 @@ public class PaymentService {
                             payment.getCurrency())));
         }
         return true;
+    }
+
+    /**
+     * Used by the redirect callback. The redirect itself proves nothing (anyone can open the url), so the
+     * result is read from Stripe, never taken from the request.
+     *
+     * @return the order id, or empty when the session is unknown
+     */
+    public java.util.Optional<String> settleFromGateway(String sessionId) {
+        PaymentEntity payment = paymentRepository.findByProviderReference(sessionId).orElse(null);
+        if (payment == null) {
+            return java.util.Optional.empty();
+        }
+        if (payment.getStatus() == PaymentStatus.PENDING) {
+            CheckoutOutcome outcome = gateway.fetchOutcome(sessionId);
+            if (outcome == CheckoutOutcome.PAID) {
+                updateStatus(sessionId, PaymentStatus.SUCCEEDED);
+            } else if (outcome == CheckoutOutcome.EXPIRED) {
+                updateStatus(sessionId, PaymentStatus.EXPIRED);
+            }
+        }
+        return java.util.Optional.of(payment.getOrderId());
     }
 
     static PaymentResponseDto toDto(PaymentEntity p) {

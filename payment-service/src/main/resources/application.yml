@@ -33,11 +33,21 @@ clients:
 stripe:
   secret-key: ${STRIPE_SECRET_KEY:}
   webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
-  success-url: ${STRIPE_SUCCESS_URL:http://localhost:3000/payment/success}
-  cancel-url: ${STRIPE_CANCEL_URL:http://localhost:3000/payment/cancelled}
+  # Stripe redirects the customer here after paying; payment-service then forwards them to the storefront
+  success-url: ${STRIPE_SUCCESS_URL:${PAYMENT_PUBLIC_URL:http://localhost:8084}/payments/callback/success?session_id={CHECKOUT_SESSION_ID}}
+  cancel-url: ${STRIPE_CANCEL_URL:${PAYMENT_PUBLIC_URL:http://localhost:8084}/payments/callback/cancel}
+
+# Where the customer ends up after the callback (the web shop)
+storefront:
+  success-url: ${STOREFRONT_SUCCESS_URL:http://localhost:3000/payment/success}
+  cancel-url: ${STOREFRONT_CANCEL_URL:http://localhost:3000/payment/cancelled}
 
 # Safety net for lost webhooks: payments still PENDING after min-age are checked with Stripe directly
 payments:
+  reconciliation:
+    enabled: ${RECONCILIATION_ENABLED:true}
+    cron: ${RECONCILIATION_CRON:0 0 2 * * *}
+    lookback-hours: ${RECONCILIATION_LOOKBACK_HOURS:48}
   pending-check:
     enabled: ${PENDING_CHECK_ENABLED:true}
     interval-ms: ${PENDING_CHECK_INTERVAL_MS:300000}

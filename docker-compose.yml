@@ -147,6 +147,10 @@ services:
       # Stripe TEST mode keys (dashboard.stripe.com/test/apikeys); payments fail with 502 until set
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # Stripe sends the customer's browser back to PAYMENT_PUBLIC_URL, which then forwards to the storefront
+      PAYMENT_PUBLIC_URL: ${PAYMENT_PUBLIC_URL:-http://localhost:8084}
+      STOREFRONT_SUCCESS_URL: ${STOREFRONT_SUCCESS_URL:-http://localhost:3000/payment/success}
+      STOREFRONT_CANCEL_URL: ${STOREFRONT_CANCEL_URL:-http://localhost:3000/payment/cancelled}
     depends_on:
       kafka:
         condition: service_healthy
