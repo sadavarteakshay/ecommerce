@@ -20,7 +20,13 @@ spring:
 
 # Other services this one talks to
 clients:
+  user-service-url: ${USER_SERVICE_URL:http://localhost:8082}
+  payment-service-url: ${PAYMENT_SERVICE_URL:http://localhost:8084}
   product-service-url: ${PRODUCT_SERVICE_URL:http://localhost:8081}
+
+oauth:
+  service-client-id: service-client
+  service-client-secret: ${OAUTH_SERVICE_CLIENT_SECRET:service-secret}
 
 management:
   endpoints:

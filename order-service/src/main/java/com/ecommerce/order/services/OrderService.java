@@ -8,6 +8,7 @@ import com.ecommerce.order.entities.CartEntity;
 import com.ecommerce.order.entities.CartItemEntity;
 import com.ecommerce.order.entities.OrderEntity;
 import com.ecommerce.order.entities.OrderItemEntity;
+import com.ecommerce.order.entities.OrderStatus;
 import com.ecommerce.order.exceptions.InvalidRequestException;
 import com.ecommerce.order.exceptions.OrderNotFoundException;
 import com.ecommerce.order.repositories.CartRepository;
@@ -79,6 +80,44 @@ public class OrderService {
         }
         return orderRepository.findById(id).filter(o -> o.getUserId().equals(userId))
                 .map(OrderService::toDto).orElseThrow(() -> new OrderNotFoundException(orderId));
+    }
+
+    /** Stores the payment link and moves the order to PENDING_PAYMENT. */
+    public OrderResponseDto recordPaymentLink(String orderId, String paymentUrl) {
+        OrderEntity order = load(orderId);
+        if (order.getStatus() == OrderStatus.CREATED || order.getStatus() == OrderStatus.PENDING_PAYMENT) {
+            order.setPaymentUrl(paymentUrl);
+            order.setStatus(OrderStatus.PENDING_PAYMENT);
+        }
+        return toDto(order);
+    }
+
+    /**
+     * Applies the result reported by payment-service. Only orders still waiting for payment change,
+     * so a repeated or late message is harmless.
+     */
+    public OrderResponseDto applyPaymentStatus(String orderId, String paymentStatus) {
+        OrderEntity order = load(orderId);
+        boolean waiting = order.getStatus() == OrderStatus.PENDING_PAYMENT || order.getStatus() == OrderStatus.CREATED;
+        if (waiting) {
+            switch (paymentStatus) {
+                case "SUCCEEDED" -> order.setStatus(OrderStatus.PAID);
+                case "FAILED" -> order.setStatus(OrderStatus.PAYMENT_FAILED);
+                case "EXPIRED" -> order.setStatus(OrderStatus.CANCELLED);
+                case "PENDING" -> { }
+                default -> throw new InvalidRequestException("Unknown payment status " + paymentStatus);
+            }
+        }
+        return toDto(order);
+    }
+
+    private OrderEntity load(String orderId) {
+        try {
+            return orderRepository.findById(UUID.fromString(orderId))
+                    .orElseThrow(() -> new OrderNotFoundException(orderId));
+        } catch (IllegalArgumentException e) {
+            throw new OrderNotFoundException(orderId);
+        }
     }
 
     static OrderResponseDto toDto(OrderEntity o) {

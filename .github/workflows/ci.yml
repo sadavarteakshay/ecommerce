@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [product-service, user-service]
+        service: [product-service, user-service, order-service, payment-service]
     defaults:
       run:
         working-directory: ${{ matrix.service }}

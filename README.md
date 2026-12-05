@@ -12,10 +12,10 @@ milestone at a time.
 
 | Service | Responsibility | Status |
 | --- | --- | --- |
-| `product-service` | Product catalog, categories, search | Planned (M1) |
-| `user-service` | Signup, login, JWT and OAuth 2 tokens | Planned (M4) |
-| `order-service` | Cart and order placement | Planned (M7) |
-| `payment-service` | Stripe payment links, webhooks, reconciliation | Planned (M7) |
+| `product-service` | Product catalog, categories, search | Done |
+| `user-service` | Signup, login, JWT and OAuth 2 tokens | Done |
+| `order-service` | Cart and order placement | Done |
+| `payment-service` | Stripe payment links, webhooks, reconciliation | Payments and webhooks done; reconciliation planned (M9) |
 | `notification-service` | Emails triggered by Kafka events | Planned (M8) |
 | `api-gateway` | Single entry point that routes to every service | Planned (M12) |
 
@@ -57,6 +57,8 @@ Work is tracked in [milestones](https://github.com/sadavarteakshay/ecommerce/mil
 ecommerce/
 ├── product-service/        # one folder per Spring Boot service
 ├── user-service/
+├── order-service/
+├── payment-service/
 ├── ...
 ├── docker-compose.yml      # local stack
 ├── deploy/aws/             # AWS scripts and guide (not run yet, needs an account)
@@ -81,19 +83,21 @@ docker compose up --build
 |---|---|
 | product-service | http://localhost:8081/products |
 | user-service | http://localhost:8082/auth/login |
+| order-service | http://localhost:8083/cart (needs a bearer token) |
+| payment-service | http://localhost:8084 (internal; Stripe webhook at `/webhooks/stripe`) |
 | MySQL | localhost:3306 (user `root`) |
 | Elasticsearch | http://localhost:9200 |
 
 ### Images
 
 Every merge to `main` that touches a service publishes its image to GitHub Container Registry:
-`ghcr.io/sadavarteakshay/ecommerce-product-service` and `ghcr.io/sadavarteakshay/ecommerce-user-service`
+`ghcr.io/sadavarteakshay/ecommerce-<service>` (product, user, order, payment)
 (tags `latest` and the commit sha).
 
 ### One service from source
 
 ```bash
-cd product-service           # or user-service
+cd product-service           # or any other service
 mvn spring-boot:run          # needs MySQL on localhost:3306, see DB_URL, DB_USERNAME, DB_PASSWORD
 mvn test                     # tests use an in-memory H2 database, no MySQL needed
 ```
@@ -102,3 +106,11 @@ mvn test                     # tests use an in-memory H2 database, no MySQL need
 
 Every change starts as an issue, is developed on its own branch and merged through a pull
 request. Branch naming and commit conventions are described in `CONTRIBUTING.md`.
+
+### Trying the payment flow (Stripe test mode)
+
+1. Put your Stripe **test** keys in `.env` (`STRIPE_SECRET_KEY`, and `STRIPE_WEBHOOK_SECRET` from `stripe listen`).
+2. `docker compose up --build`, sign up and log in at user-service to get a token.
+3. `POST /cart/items` then `POST /orders` on order-service (8083): the response has a `paymentUrl`.
+4. Pay with Stripe's test card `4242 4242 4242 4242`. Forward webhooks with
+   `stripe listen --forward-to localhost:8084/webhooks/stripe`; the order becomes `PAID`.

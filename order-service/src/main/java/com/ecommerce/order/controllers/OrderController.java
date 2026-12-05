@@ -1,6 +1,7 @@
 package com.ecommerce.order.controllers;
 
 import com.ecommerce.order.dtos.OrderResponseDto;
+import com.ecommerce.order.services.OrderCheckoutService;
 import com.ecommerce.order.services.OrderService;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -20,14 +21,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrderController {
 
     private final OrderService orderService;
+    private final OrderCheckoutService checkoutService;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(OrderService orderService, OrderCheckoutService checkoutService) {
         this.orderService = orderService;
+        this.checkoutService = checkoutService;
     }
 
     @PostMapping
     public ResponseEntity<OrderResponseDto> place(@AuthenticationPrincipal Jwt jwt) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.placeOrder(jwt.getSubject()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(checkoutService.checkout(jwt.getSubject()));
+    }
+
+    @PostMapping("/{id}/pay")
+    public OrderResponseDto pay(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+        return checkoutService.pay(jwt.getSubject(), id);
     }
 
     @GetMapping
@@ -37,6 +45,6 @@ public class OrderController {
 
     @GetMapping("/{id}")
     public OrderResponseDto get(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
-        return orderService.getOrder(jwt.getSubject(), id);
+        return checkoutService.get(jwt.getSubject(), id);
     }
 }
