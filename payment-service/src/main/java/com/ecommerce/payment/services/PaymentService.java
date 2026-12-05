@@ -8,6 +8,8 @@ import com.ecommerce.payment.exceptions.PaymentNotFoundException;
 import com.ecommerce.payment.gateway.CheckoutSession;
 import com.ecommerce.payment.gateway.PaymentGateway;
 import com.ecommerce.payment.repositories.PaymentRepository;
+import com.ecommerce.payment.events.DomainEvent;
+import com.ecommerce.payment.events.PaymentSucceeded;
 import com.ecommerce.payment.notify.PaymentStatusChanged;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -70,6 +72,11 @@ public class PaymentService {
         payment.setStatus(newStatus);
         paymentRepository.save(payment);
         events.publishEvent(new PaymentStatusChanged(payment.getOrderId(), newStatus));
+        if (newStatus == PaymentStatus.SUCCEEDED) {
+            events.publishEvent(new DomainEvent("payment.succeeded", payment.getOrderId(),
+                    new PaymentSucceeded(payment.getOrderId(), payment.getUserId(), payment.getAmount(),
+                            payment.getCurrency())));
+        }
         return true;
     }
 
