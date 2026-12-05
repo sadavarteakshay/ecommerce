@@ -1,0 +1,57 @@
+package com.ecommerce.payment.services;
+
+import com.ecommerce.payment.dtos.CreatePaymentRequestDto;
+import com.ecommerce.payment.dtos.PaymentResponseDto;
+import com.ecommerce.payment.entities.PaymentEntity;
+import com.ecommerce.payment.exceptions.PaymentNotFoundException;
+import com.ecommerce.payment.gateway.CheckoutSession;
+import com.ecommerce.payment.gateway.PaymentGateway;
+import com.ecommerce.payment.repositories.PaymentRepository;
+import org.springframework.stereotype.Service;
+
+@Service
+public class PaymentService {
+
+    private final PaymentRepository paymentRepository;
+    private final PaymentGateway gateway;
+
+    public PaymentService(PaymentRepository paymentRepository, PaymentGateway gateway) {
+        this.paymentRepository = paymentRepository;
+        this.gateway = gateway;
+    }
+
+    /**
+     * Creates the payment link for an order. Asking twice for the same order returns the first link, so
+     * a retry from order-service never creates a second charge.
+     * (Deliberately not @Transactional: the Stripe call should not hold a database transaction open.)
+     */
+    public PaymentResponseDto createPayment(CreatePaymentRequestDto request) {
+        PaymentEntity existing = paymentRepository.findByOrderId(request.getOrderId()).orElse(null);
+        if (existing != null) {
+            return toDto(existing);
+        }
+        String description = request.getDescription() == null || request.getDescription().isBlank()
+                ? "Order " + request.getOrderId() : request.getDescription();
+        CheckoutSession session = gateway.createCheckout(request.getOrderId(), request.getAmount(),
+                request.getCurrency(), description);
+
+        PaymentEntity payment = new PaymentEntity();
+        payment.setOrderId(request.getOrderId());
+        payment.setUserId(request.getUserId());
+        payment.setAmount(request.getAmount());
+        payment.setCurrency(request.getCurrency().toUpperCase());
+        payment.setProviderReference(session.reference());
+        payment.setPaymentUrl(session.url());
+        return toDto(paymentRepository.save(payment));
+    }
+
+    public PaymentResponseDto getByOrderId(String orderId) {
+        return paymentRepository.findByOrderId(orderId).map(PaymentService::toDto)
+                .orElseThrow(() -> new PaymentNotFoundException(orderId));
+    }
+
+    static PaymentResponseDto toDto(PaymentEntity p) {
+        return new PaymentResponseDto(p.getId().toString(), p.getOrderId(), p.getAmount(), p.getCurrency(),
+                p.getStatus(), p.getPaymentUrl());
+    }
+}

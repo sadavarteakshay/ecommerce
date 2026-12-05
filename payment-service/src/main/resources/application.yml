@@ -18,6 +18,12 @@ spring:
         jwt:
           jwk-set-uri: ${JWKS_URI:http://localhost:8082/oauth2/jwks}
 
+# Stripe test mode. The secret key is only ever read from the environment.
+stripe:
+  secret-key: ${STRIPE_SECRET_KEY:}
+  success-url: ${STRIPE_SUCCESS_URL:http://localhost:3000/payment/success}
+  cancel-url: ${STRIPE_CANCEL_URL:http://localhost:3000/payment/cancelled}
+
 management:
   endpoints:
     web:

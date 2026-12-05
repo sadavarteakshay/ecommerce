@@ -111,4 +111,10 @@ class CartControllerTest {
     void anonymousIs401() throws Exception {
         mockMvc.perform(get("/cart")).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void serviceTokenWithoutUserRoleIsForbidden() throws Exception {
+        mockMvc.perform(get("/cart").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SERVICE"))))
+                .andExpect(status().isForbidden());
+    }
 }

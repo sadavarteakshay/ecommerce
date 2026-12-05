@@ -10,7 +10,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
-/** Every call needs a token issued by user-service. Customers have ROLE_USER, other services ROLE_SERVICE. */
+/** Every call needs a token issued by user-service. Only other services (ROLE_SERVICE) may call the payment API. */
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
