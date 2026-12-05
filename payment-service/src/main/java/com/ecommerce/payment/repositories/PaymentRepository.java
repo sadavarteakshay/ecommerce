@@ -13,5 +13,7 @@ public interface PaymentRepository extends JpaRepository<PaymentEntity, UUID> {
 
     Optional<PaymentEntity> findByProviderReference(String providerReference);
 
+    List<PaymentEntity> findByStatusAndCreatedAtBefore(PaymentStatus status, java.time.LocalDateTime before);
+
     List<PaymentEntity> findByStatus(PaymentStatus status);
 }

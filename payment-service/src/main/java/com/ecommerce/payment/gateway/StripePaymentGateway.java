@@ -55,6 +55,30 @@ public class StripePaymentGateway implements PaymentGateway {
         }
     }
 
+    @Override
+    public CheckoutOutcome fetchOutcome(String reference) {
+        if (secretKey.isBlank()) {
+            throw new GatewayException("STRIPE_SECRET_KEY is not configured", null);
+        }
+        try {
+            Session session = Session.retrieve(reference,
+                    com.stripe.net.RequestOptions.builder().setApiKey(secretKey).build());
+            return outcomeOf(session.getStatus(), session.getPaymentStatus());
+        } catch (StripeException e) {
+            throw new GatewayException("Stripe could not look up " + reference + ": " + e.getMessage(), e);
+        }
+    }
+
+    static CheckoutOutcome outcomeOf(String sessionStatus, String paymentStatus) {
+        if ("paid".equals(paymentStatus)) {
+            return CheckoutOutcome.PAID;
+        }
+        if ("expired".equals(sessionStatus)) {
+            return CheckoutOutcome.EXPIRED;
+        }
+        return CheckoutOutcome.STILL_OPEN;
+    }
+
     /** Stripe takes whole cents (smallest currency unit), never decimals. */
     static long toMinorUnits(BigDecimal amount) {
         return amount.movePointRight(2).longValueExact();
