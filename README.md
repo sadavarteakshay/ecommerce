@@ -48,3 +48,34 @@ Work is tracked in [milestones](https://github.com/sadavarteakshay/ecommerce/mil
 | M10 Logging and monitoring | Structured logs, metrics, dashboards |
 | M11 Hardening | Smaller images, full-stack compose |
 | M12 Kubernetes | API gateway, manifests, cluster deploy |
+
+## Repository layout
+
+```
+ecommerce/
+├── product-service/        # one folder per Spring Boot service
+├── user-service/
+├── ...
+├── docker-compose.yml      # local stack (added in M5)
+├── k8s/                    # Kubernetes manifests (added in M12)
+└── .github/                # templates and workflows
+```
+
+Each service is an independent Maven project, so it can be built, tested and deployed on its own.
+
+## Running locally
+
+Prerequisites: JDK 21, Maven 3.9+, Git. Docker and MySQL are needed from later milestones.
+
+```bash
+git clone https://github.com/sadavarteakshay/ecommerce.git
+cd ecommerce/<service-name>
+./mvnw spring-boot:run
+```
+
+Service-specific setup will be added here as each service lands.
+
+## Contributing
+
+Every change starts as an issue, is developed on its own branch and merged through a pull
+request. Branch naming and commit conventions are described in `CONTRIBUTING.md`.
