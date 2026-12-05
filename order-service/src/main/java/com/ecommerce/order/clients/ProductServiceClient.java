@@ -1,5 +1,6 @@
 package com.ecommerce.order.clients;
 
+import com.ecommerce.order.logging.RequestIdPropagation;
 import com.ecommerce.order.exceptions.UpstreamException;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.math.BigDecimal;
@@ -19,7 +20,8 @@ public class ProductServiceClient implements ProductCatalog {
     private final RestClient restClient;
 
     public ProductServiceClient(@Value("${clients.product-service-url}") String baseUrl) {
-        this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+        this.restClient = RestClient.builder().baseUrl(baseUrl)
+                .requestInterceptor(new RequestIdPropagation()).build();
     }
 
     @Override

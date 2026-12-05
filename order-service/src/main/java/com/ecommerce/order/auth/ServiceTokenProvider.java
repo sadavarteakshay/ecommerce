@@ -1,5 +1,6 @@
 package com.ecommerce.order.auth;
 
+import com.ecommerce.order.logging.RequestIdPropagation;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -24,7 +25,8 @@ public class ServiceTokenProvider {
     public ServiceTokenProvider(@Value("${clients.user-service-url}") String userServiceUrl,
                                 @Value("${oauth.service-client-id:service-client}") String clientId,
                                 @Value("${oauth.service-client-secret}") String clientSecret) {
-        this.restClient = RestClient.builder().baseUrl(userServiceUrl).build();
+        this.restClient = RestClient.builder().baseUrl(userServiceUrl)
+                .requestInterceptor(new RequestIdPropagation()).build();
         this.clientId = clientId;
         this.clientSecret = clientSecret;
     }
