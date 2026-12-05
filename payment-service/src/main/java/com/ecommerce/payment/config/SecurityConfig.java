@@ -23,6 +23,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         // Stripe cannot send a JWT; the request is authenticated by its signature instead
                         .requestMatchers("/webhooks/stripe").permitAll()
+                        // the customer's browser is redirected here by Stripe, so it carries no token
+                        .requestMatchers("/payments/callback/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
         return http.build();
