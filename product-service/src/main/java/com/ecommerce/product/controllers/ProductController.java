@@ -3,7 +3,9 @@ package com.ecommerce.product.controllers;
 import com.ecommerce.product.dtos.ProductRequestDto;
 import com.ecommerce.product.dtos.ProductResponseDto;
 import com.ecommerce.product.services.ProductService;
+import java.net.URI;
 import java.util.List;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -25,37 +27,49 @@ public class ProductController {
     }
 
     @GetMapping
-    public List<ProductResponseDto> getAllProducts() {
-        return productService.getAllProducts().stream().map(ProductResponseDto::from).toList();
+    public ResponseEntity<List<ProductResponseDto>> getAllProducts() {
+        return ResponseEntity.ok(
+                productService.getAllProducts().stream().map(ProductResponseDto::from).toList());
     }
 
     @GetMapping("/{id}")
-    public ProductResponseDto getProductById(@PathVariable Long id) {
-        return productService.getProductById(id).map(ProductResponseDto::from).orElse(null);
+    public ResponseEntity<ProductResponseDto> getProductById(@PathVariable Long id) {
+        return productService.getProductById(id)
+                .map(p -> ResponseEntity.ok(ProductResponseDto.from(p)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping
-    public ProductResponseDto createProduct(@RequestBody ProductRequestDto request) {
-        return ProductResponseDto.from(productService.createProduct(request));
+    public ResponseEntity<ProductResponseDto> createProduct(@RequestBody ProductRequestDto request) {
+        ProductResponseDto created = ProductResponseDto.from(productService.createProduct(request));
+        return ResponseEntity.created(URI.create("/products/" + created.getId())).body(created);
     }
 
     @PutMapping("/{id}")
-    public ProductResponseDto replaceProduct(@PathVariable Long id, @RequestBody ProductRequestDto request) {
-        return productService.replaceProduct(id, request).map(ProductResponseDto::from).orElse(null);
+    public ResponseEntity<ProductResponseDto> replaceProduct(@PathVariable Long id,
+                                                             @RequestBody ProductRequestDto request) {
+        return productService.replaceProduct(id, request)
+                .map(p -> ResponseEntity.ok(ProductResponseDto.from(p)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/{id}")
-    public ProductResponseDto updateProduct(@PathVariable Long id, @RequestBody ProductRequestDto request) {
-        return productService.updateProduct(id, request).map(ProductResponseDto::from).orElse(null);
+    public ResponseEntity<ProductResponseDto> updateProduct(@PathVariable Long id,
+                                                            @RequestBody ProductRequestDto request) {
+        return productService.updateProduct(id, request)
+                .map(p -> ResponseEntity.ok(ProductResponseDto.from(p)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
-    public void deleteProduct(@PathVariable Long id) {
-        productService.deleteProduct(id);
+    public ResponseEntity<Void> deleteProduct(@PathVariable Long id) {
+        return productService.deleteProduct(id)
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.notFound().build();
     }
 
     @GetMapping("/categories")
-    public List<String> getAllCategories() {
-        return productService.getAllCategories();
+    public ResponseEntity<List<String>> getAllCategories() {
+        return ResponseEntity.ok(productService.getAllCategories());
     }
 }
