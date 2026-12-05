@@ -22,3 +22,9 @@ management:
 auth:
   session-minutes: 60
   issuer: ${AUTH_ISSUER:http://localhost:8082}
+
+oauth:
+  # Registered clients. Override the secrets with environment variables outside local development.
+  web-client-secret: ${OAUTH_WEB_CLIENT_SECRET:web-secret}
+  service-client-secret: ${OAUTH_SERVICE_CLIENT_SECRET:service-secret}
+  web-redirect-uri: ${OAUTH_WEB_REDIRECT_URI:http://localhost:3000/callback}
