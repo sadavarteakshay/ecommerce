@@ -3,7 +3,6 @@ package com.ecommerce.product.services;
 import com.ecommerce.product.dtos.ProductRequestDto;
 import com.ecommerce.product.entities.CategoryEntity;
 import com.ecommerce.product.entities.ProductEntity;
-import com.ecommerce.product.models.Category;
 import com.ecommerce.product.models.Product;
 import com.ecommerce.product.repositories.CategoryRepository;
 import com.ecommerce.product.repositories.ProductRepository;
@@ -33,26 +32,26 @@ public class SelfProductService implements ProductService {
     @Override
     @Transactional(readOnly = true)
     public List<Product> getAllProducts() {
-        return productRepository.findAll().stream().map(this::toModel).toList();
+        return productRepository.findAll().stream().map(ProductMapper::toModel).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Product> getProducts(Pageable pageable) {
-        return productRepository.findAll(pageable).map(this::toModel);
+        return productRepository.findAll(pageable).map(ProductMapper::toModel);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<Product> getProductById(String id) {
-        return find(id).map(this::toModel);
+        return find(id).map(ProductMapper::toModel);
     }
 
     @Override
     public Product createProduct(ProductRequestDto request) {
         ProductEntity entity = new ProductEntity();
         apply(entity, request);
-        return toModel(productRepository.save(entity));
+        return ProductMapper.toModel(productRepository.save(entity));
     }
 
     @Override
@@ -64,7 +63,7 @@ public class SelfProductService implements ProductService {
             entity.setPrice(0);
             entity.setCategory(null);
             apply(entity, request);
-            return toModel(productRepository.save(entity));
+            return ProductMapper.toModel(productRepository.save(entity));
         });
     }
 
@@ -72,7 +71,7 @@ public class SelfProductService implements ProductService {
     public Optional<Product> updateProduct(String id, ProductRequestDto request) {
         return find(id).map(entity -> {
             apply(entity, request);
-            return toModel(productRepository.save(entity));
+            return ProductMapper.toModel(productRepository.save(entity));
         });
     }
 
@@ -118,14 +117,5 @@ public class SelfProductService implements ProductService {
             entity.setCategory(categoryRepository.findByName(request.getCategory())
                     .orElseGet(() -> categoryRepository.save(new CategoryEntity(request.getCategory()))));
         }
-    }
-
-    private Product toModel(ProductEntity entity) {
-        Category category = null;
-        if (entity.getCategory() != null) {
-            category = new Category(entity.getCategory().getId().toString(), entity.getCategory().getName());
-        }
-        return new Product(entity.getId().toString(), entity.getTitle(), entity.getDescription(),
-                entity.getPrice(), entity.getImage(), category);
     }
 }
