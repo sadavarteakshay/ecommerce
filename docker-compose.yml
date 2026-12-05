@@ -194,6 +194,27 @@ services:
       mailpit:
         condition: service_started
 
+  api-gateway:
+    build: ./api-gateway
+    restart: on-failure
+    ports:
+      - "8080:8080"   # the one door customers use
+    environment:
+      JWKS_URI: http://user-service:8082/oauth2/jwks
+      USER_SERVICE_URL: http://user-service:8082
+      PRODUCT_SERVICE_URL: http://product-service:8081
+      ORDER_SERVICE_URL: http://order-service:8083
+      PAYMENT_SERVICE_URL: http://payment-service:8084
+    depends_on:
+      user-service:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+
   prometheus:
     image: prom/prometheus:v2.54.1
     ports:
