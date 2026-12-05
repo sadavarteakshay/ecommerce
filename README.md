@@ -148,3 +148,8 @@ Customers talk to `http://localhost:8080` only. It routes `/auth`, `/oauth2` to 
 `/cart`, `/orders` to order-service, and Stripe's `/webhooks/stripe` plus `/payments/callback` to payment-service. Reading
 products and signing up are open; `/cart`, `/orders`, `/reconciliation` and product writes need a bearer token, checked at the
 edge and again by the receiving service. payment-service's internal API (`/payments`, `/internal/**`) is not routed at all.
+
+### Releases
+
+Each milestone ends on a merge commit; `./scripts/create-tags.sh` tags them `v0.1.0` ... `v0.12.0` and `v1.0.0` (the last one)
+and pushes the tags. Run it once from a local clone.
